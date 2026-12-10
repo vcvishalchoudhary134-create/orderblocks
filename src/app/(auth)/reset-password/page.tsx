@@ -3,6 +3,7 @@ import { resetPassword } from "@/app/actions";
 import ActionForm from "@/components/ActionForm";
 import AuthShell from "@/components/AuthShell";
 import { currentUser } from "@/lib/auth";
+import PasswordInput from "@/components/PasswordInput";
 
 export const metadata = { title: "Choose a new password | OrderBlocks" };
 
@@ -15,8 +16,8 @@ export default async function Page() {
       lead="Your watchlist, journal and plan stay exactly as they were."
     >
       <ActionForm action={resetPassword} button="Save new password">
-        <label className="block">New password<input name="password" type="password" required minLength={8} autoComplete="new-password" className="field" /></label>
-        <label className="mt-4 block">Repeat it<input name="confirm" type="password" required minLength={8} autoComplete="new-password" className="field" /></label>
+        <label className="block">New password<PasswordInput name="password" required minLength={8} autoComplete="new-password" /></label>
+        <label className="mt-4 block">Repeat it<PasswordInput name="confirm" required minLength={8} autoComplete="new-password" /></label>
       </ActionForm>
     </AuthShell>
   );

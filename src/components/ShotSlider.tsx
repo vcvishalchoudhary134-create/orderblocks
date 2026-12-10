@@ -22,20 +22,21 @@ export default function ShotSlider({ slides }: { slides: { src: string; title: s
             className={`object-cover object-top transition-opacity duration-700 ${i === at ? "opacity-100" : "opacity-0"}`}
           />
         ))}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/70 to-transparent" />
-      </div>
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div aria-live="polite" className="min-h-14">
-          <p className="font-semibold">{slide.title}</p>
-          <p className="text-sm text-ink/70">{slide.text}</p>
-        </div>
-        <div className="flex shrink-0 gap-1.5 pt-1.5">
-          {slides.map((s, i) => (
-            <button
-              key={s.src} type="button" onClick={() => setAt(i)} aria-label={`Show ${s.title}`} aria-current={i === at}
-              className={`h-1.5 cursor-pointer rounded-full transition-all ${i === at ? "w-6 bg-accent" : "w-1.5 bg-white/25 hover:bg-white/50"}`}
-            />
-          ))}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/90 via-black/55 to-transparent" />
+        {/* The caption sits on the screenshot, over the dark fade at its foot. */}
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5">
+          <div aria-live="polite" className="min-w-0 [text-shadow:0_1px_8px_rgba(0,0,0,.8)]">
+            <p className="font-semibold">{slide.title}</p>
+            <p className="mt-0.5 text-sm text-ink/80">{slide.text}</p>
+          </div>
+          <div className="flex shrink-0 gap-1.5 pb-1.5">
+            {slides.map((s, i) => (
+              <button
+                key={s.src} type="button" onClick={() => setAt(i)} aria-label={`Show ${s.title}`} aria-current={i === at}
+                className={`h-1.5 cursor-pointer rounded-full transition-all ${i === at ? "w-6 bg-accent" : "w-1.5 bg-white/35 hover:bg-white/60"}`}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>

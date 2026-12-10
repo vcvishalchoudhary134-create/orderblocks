@@ -9,11 +9,13 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   openGraph: { siteName: "OrderBlocks", type: "website" },
+  // Google Search Console's HTML-tag check (GOOGLE_SITE_VERIFICATION in .env).
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
   // Google Trends, India: "order block" is the rising trading search (about as big as "intraday stocks");
   // "scanner" and "indicator" add little, and "supply demand zone" is the next related term.
   title: "OrderBlocks: Order Block Stocks Today for NSE F&O",
   description:
-    "Order block stocks for NSE F&O, updated through the day: order block and supply demand zones, liquidity sweeps and the strongest intraday buyers and sellers. Free to start. Analysis only.",
+    "Order block stocks for NSE F&O, updated through the day: supply and demand zones, liquidity sweeps and the strongest intraday movers. Free to start.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

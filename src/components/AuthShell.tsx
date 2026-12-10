@@ -21,7 +21,7 @@ export default function AuthShell({ kicker, title, accent, lead, heading, sub, c
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative mx-auto grid w-full max-w-6xl items-center min-h-dvh gap-12 px-4 py-10 lg:grid-cols-[1.15fr_1fr]">
+    <div className="relative mx-auto grid w-full max-w-6xl items-center min-h-dvh gap-12 px-4 py-6 lg:grid-cols-[1.15fr_1fr]">
       <div className="hidden lg:block">
         <div className="flex items-center gap-3">
           <Link href="/" className="inline-flex items-center gap-2.5">
@@ -38,11 +38,11 @@ export default function AuthShell({ kicker, title, accent, lead, heading, sub, c
         <p className="mt-4 text-xs text-muted">Analysis only: we never place orders or ask for broker logins.</p>
       </div>
 
-      <div className="auth-card !my-0 w-full max-w-md justify-self-center lg:justify-self-end">
-        <Link href="/" className="mb-6 flex items-center justify-center gap-2 lg:hidden"><LogoMark /><span className="font-display text-lg font-bold">{SITE.name}</span></Link>
-        <div className="mb-6 text-center">
-          <h1 className="font-serif text-4xl font-medium">{heading}</h1>
-          <p className="mt-2 text-sm text-muted">{sub}</p>
+      <div className="auth-card !my-0 w-full max-w-md text-sm [&_.field]:py-2.5 justify-self-center lg:justify-self-end">
+        <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:hidden"><LogoMark /><span className="font-display text-lg font-bold">{SITE.name}</span></Link>
+        <div className="mb-5 text-center">
+          <h1 className="font-serif text-3xl font-medium">{heading}</h1>
+          <p className="mt-1 text-sm text-muted">{sub}</p>
         </div>
         {children}
       </div>

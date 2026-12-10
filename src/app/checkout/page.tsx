@@ -2,10 +2,11 @@ import Link from "next/link";
 import AppBar from "@/components/AppBar";
 import { razorpayReady } from "@/lib/razorpay";
 import Billing from "@/components/Billing";
-import { SITE, STOCK_COUNT } from "@/content/site";
+import { SITE } from "@/content/site";
 import { requireUser } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { date } from "@/lib/format";
+import { planFeatures } from "@/lib/plan-features";
 import { allPlans, getSettings, rupees } from "@/lib/settings";
 
 export const metadata = { title: "Plans & Billing | OrderBlocks" };
@@ -33,15 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
   const payLinks = Object.fromEntries(plans.map((p) => [
     p.id, `upi://pay?${new URLSearchParams({ pa: settings.upi, pn: SITE.name, am: String(p.amount), cu: "INR" })}`,
   ]));
-  const pro = [`All ${STOCK_COUNT} F&O stocks, both sides`, "Order block charts and liquidity levels", "Market map and sectors", "Trading journal and risk tools", "Works on phone and computer"];
-  const features = {
-    free: settings.paidOnly
-      ? ["Top 3 setups on each side", "Trading journal and risk tools", "Guides and checklists"]
-      : ["Full scanner while early access lasts", "Trading journal and risk tools", "Guides and checklists"],
-    trial: ["Everything in Pro for 7 days", `All ${STOCK_COUNT} F&O stocks`, "Charts, levels and market map", "No renewal: it simply ends"],
-    pro,
-    plus: ["Everything in Pro", "Private members' Telegram group", "Live alert when a top stock reaches its zone", "Alerts state facts only: no buy or sell calls"],
-  };
+  const features = planFeatures(settings);
   const until = current === "plus" ? date(user.plus_until) : current === "pro" ? date(user.paid_until) : "";
 
   return (

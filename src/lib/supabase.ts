@@ -24,3 +24,14 @@ export async function authClient() {
 // Full access with the secret key. Server only: creating accounts, setting passwords, blocking.
 export const adminClient = () =>
   createClient(url(), process.env.SUPABASE_SECRET_KEY ?? "", { auth: { persistSession: false, autoRefreshToken: false } });
+
+// Whether "Continue with Google" is switched on in Supabase (Authentication > Sign In / Providers).
+// Checked every 5 minutes, so the button appears by itself once it is.
+export async function googleEnabled() {
+  try {
+    const res = await fetch(`${url()}/auth/v1/settings`, { headers: { apikey: publishable() }, next: { revalidate: 300 } });
+    return res.ok && (await res.json()).external?.google === true;
+  } catch {
+    return false;
+  }
+}

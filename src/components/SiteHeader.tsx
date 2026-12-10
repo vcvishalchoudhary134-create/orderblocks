@@ -56,7 +56,8 @@ const QUICK = [
 ];
 
 // Menus open on hover and on keyboard focus, so they need no JavaScript.
-export default function SiteHeader() {
+// Signed in: a Dashboard button instead of "Log in" and "Sign up".
+export default function SiteHeader({ user }: { user: { name: string } | null }) {
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-black/40 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1560px] items-center gap-8 px-4">
@@ -90,8 +91,17 @@ export default function SiteHeader() {
           ))}
         </nav>
         <span className="ml-auto flex items-center gap-4">
-          <Link href="/login" className="btn-ghost hidden px-5 py-2 text-sm sm:inline-flex">Log in</Link>
-          <Link href="/register" className="btn px-5 py-2 text-sm">Sign up</Link>
+          {user ? (
+            <Link href="/app/home" className="btn inline-flex items-center gap-2 px-4 py-2 text-sm">
+              <span aria-hidden className="grid size-5 place-items-center rounded-full bg-black/80 text-[11px] font-bold text-accent">{user.name.trim()[0]?.toUpperCase() ?? "•"}</span>
+              Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className="btn-ghost hidden px-5 py-2 text-sm sm:inline-flex">Log in</Link>
+              <Link href="/register" className="btn px-5 py-2 text-sm">Sign up</Link>
+            </>
+          )}
           <details className="group relative lg:hidden">
             <summary aria-label="Menu" className="grid size-9 cursor-pointer list-none place-items-center rounded-md border border-line">
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.6" /></svg>
@@ -104,7 +114,7 @@ export default function SiteHeader() {
                 </div>
               ))}
               <div className="border-t border-line pt-2">
-                {[...LINKS, ["Sign in", "/login"]].map(([label, href]) => <Link key={href} href={href} className="block rounded-md px-2 py-2 hover:bg-line/50">{label}</Link>)}
+                {[...LINKS, ...(user ? [["Dashboard", "/app/home"]] : [["Sign in", "/login"]])].map(([label, href]) => <Link key={href} href={href} className="block rounded-md px-2 py-2 hover:bg-line/50">{label}</Link>)}
               </div>
             </nav>
           </details>

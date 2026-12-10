@@ -3,6 +3,21 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the Supabase sign-in cookies before a page renders, so server code always sees a valid session.
 export async function proxy(request: NextRequest) {
+  // The live site has one address for search engines: the vercel.app one leads to SITE_URL (production only;
+  // preview deployments and /api, which webhooks call, are left alone).
+  const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : null;
+  if (process.env.VERCEL_ENV === "production" && site && request.nextUrl.hostname.endsWith(".vercel.app") && site.hostname !== request.nextUrl.hostname) {
+    return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, site.origin), 308);
+  }
+  // Supabase sends a sign-in back to the Site URL (with ?code=) when the callback address is not in its
+  // Redirect URLs list. Hand the code on to /auth/callback so Google sign-in still finishes.
+  const code = request.nextUrl.searchParams.get("code");
+  if (code && request.nextUrl.pathname !== "/auth/callback" && !request.nextUrl.pathname.startsWith("/checkout")) {
+    const to = new URL("/auth/callback", request.url);
+    to.searchParams.set("code", code);
+    to.searchParams.set("next", "/app/home");
+    return NextResponse.redirect(to);
+  }
   let response = NextResponse.next({ request });
   if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return response;
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {

@@ -3,8 +3,9 @@ import { LogoMark } from "@/components/LogoMark";
 import Desk from "@/components/Desk";
 import { TradingDay } from "@/components/MoreSections";
 import ZoneDiagram from "@/components/ZoneDiagram";
-import { SITE, STOCK_COUNT } from "@/content/site";
+import { SITE, SOCIAL, STOCK_COUNT, siteUrl } from "@/content/site";
 import { all } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
 import PricingSection from "@/components/PricingSection";
 import { Check, Cross, Phone } from "@/components/Phone";
 
@@ -73,13 +74,37 @@ const FAQ = [
 
 const heading = "font-serif font-bold tracking-tight";
 
+export const metadata = { alternates: { canonical: "/" } };
+
+// Structured data for search and AI answers: who runs the site, the product with its price, and the questions below.
+async function structuredData() {
+  const settings = await getSettings();
+  return [
+    { "@context": "https://schema.org", "@type": "Organization", name: SITE.name, url: siteUrl, logo: `${siteUrl}/icon.svg`,
+      sameAs: Object.values(SOCIAL).filter(Boolean) },
+    { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: siteUrl },
+    { "@context": "https://schema.org", "@type": "SoftwareApplication", name: SITE.name, url: siteUrl,
+      applicationCategory: "FinanceApplication", operatingSystem: "Web",
+      description: `Scans ${STOCK_COUNT} NSE F&O stocks for order block zones and liquidity sweeps. Analysis only, not investment advice.`,
+      offers: [
+        { "@type": "Offer", name: "Free", price: 0, priceCurrency: "INR" },
+        { "@type": "Offer", name: "Pro monthly", price: settings.monthly, priceCurrency: "INR" },
+        { "@type": "Offer", name: "Pro yearly", price: settings.yearly, priceCurrency: "INR" },
+      ] },
+    { "@context": "https://schema.org", "@type": "FAQPage",
+      mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  ];
+}
+
 export default async function Home() {
   const reviews = await all<{ name: string; text: string }>(
     "SELECT u.name, r.text FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.approved = 1 ORDER BY r.created_at DESC LIMIT 6",
   );
 
+  const schema = await structuredData();
   return (
     <div className="overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <section className="studio relative overflow-hidden">
         <Desk name={SITE.name} />
         <div className="relative z-10 mx-auto max-w-[1560px] px-6 md:px-12 pb-20 pt-14 text-center">

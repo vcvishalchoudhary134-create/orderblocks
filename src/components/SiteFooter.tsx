@@ -5,7 +5,7 @@ import Logo from "./Logo";
 const COLUMNS = [
   ["Product", [["Live scanner", "/scanner"], ["Order block charts", "/order-block-charts"], ["Strength board", "/strength-board"], ["Market map", "/market-map"], ["Pricing", "/pricing"], ["Trading journal", "/trading-journal"]]],
   ["Learn", [["All guides", "/blog"], ["What is an order block?", "/blog/what-is-an-order-block"], ["How a zone is found", "/how-it-works"], ["Updates", "/updates"]]],
-  ["Company", [["About", "/about"], ["Reviews", "/testimonials"], ["Sign in", "/login"], ["Create account", "/register"]]],
+  ["Company", [["About", "/about"], ["Contact", "/contact"], ["Reviews", "/testimonials"], ["Sign in", "/login"], ["Create account", "/register"]]],
   ["Legal", [["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds", "/refund-policy"], ["Disclaimer", "/disclaimer"], ["Disclosures", "/disclosures"]]],
 ] as const;
 
