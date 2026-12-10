@@ -41,11 +41,46 @@ async function yahooCandles({ symbol, index }: Instrument): Promise<Candle[]> {
   return resample(candles, 300);
 }
 
-export const saveCandles = (symbol: string, candles: Candle[]) =>
-  run(
-    "INSERT INTO candles VALUES (?, ?) ON CONFLICT (symbol) DO UPDATE SET data = excluded.data",
-    symbol, JSON.stringify(candles),
-  );
+// Candles are kept in the database so a restarted server (or a fresh serverless instance) has data at once.
+// Writes are batched and at most every 10 minutes per stock: 220 separate large writes at once filled the
+// connection pool and made every other query wait until it timed out.
+const SAVE_EVERY = 10 * 60_000;
+const BATCH = 20;
+const saves = globalThis as unknown as { candleSaves?: { pending: Map<string, Candle[]>; savedAt: Map<string, number>; flushing: Promise<void> | null } };
+const queue = (saves.candleSaves ??= { pending: new Map(), savedAt: new Map(), flushing: null });
+
+// Stored as [t, o, h, l, c, v] rows, about half the size of objects with names.
+const pack = (candles: Candle[]) => JSON.stringify(candles.map((k) => [k.t, k.o, k.h, k.l, k.c, k.v]));
+const unpack = (data: string): Candle[] =>
+  (JSON.parse(data) as (Candle | number[])[]).map((k) => (Array.isArray(k) ? { t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] } : k));
+
+export function saveCandles(symbol: string, candles: Candle[]) {
+  if (Date.now() - (queue.savedAt.get(symbol) ?? 0) < SAVE_EVERY) return;
+  queue.savedAt.set(symbol, Date.now());
+  queue.pending.set(symbol, candles);
+}
+
+// Writes the waiting candles, 20 stocks per statement, one statement at a time.
+export function flushCandles(): Promise<void> {
+  return (queue.flushing ??= (async () => {
+    try {
+      while (queue.pending.size) {
+        const batch = [...queue.pending].slice(0, BATCH);
+        for (const [symbol] of batch) queue.pending.delete(symbol);
+        try {
+          await run(
+            `INSERT INTO candles VALUES ${batch.map(() => "(?, ?)").join(", ")} ON CONFLICT (symbol) DO UPDATE SET data = excluded.data`,
+            ...batch.flatMap(([symbol, candles]) => [symbol, pack(candles)]),
+          );
+        } catch {
+          for (const [symbol] of batch) queue.savedAt.delete(symbol); // tried again with the next refresh
+        }
+      }
+    } finally {
+      queue.flushing = null;
+    }
+  })());
+}
 
 export const savedCandles = async () =>
-  new Map((await all<{ symbol: string; data: string }>("SELECT symbol, data FROM candles")).map((r) => [r.symbol, JSON.parse(r.data) as Candle[]]));
+  new Map((await all<{ symbol: string; data: string }>("SELECT symbol, data FROM candles")).map((r) => [r.symbol, unpack(r.data)]));

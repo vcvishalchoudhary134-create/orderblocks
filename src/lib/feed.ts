@@ -1,5 +1,5 @@
 import { analyze, istDay, resample, session, type Analysis, type Candle, type Sweep } from "./engine";
-import { fetchCandles, RateLimited, saveCandles, savedCandles, source } from "./prices";
+import { fetchCandles, flushCandles, RateLimited, saveCandles, savedCandles, source } from "./prices";
 import { onTick, startStream, streaming, type Tick } from "./stream";
 import { upstoxPrices, upstoxReady } from "./upstox";
 import { INSTRUMENTS, type Instrument } from "./universe";
@@ -63,7 +63,7 @@ async function refresh() {
         const candles = await fetchCandles(next);
         if (candles.length < 30) throw new Error("too little history");
         add(next, candles, Date.now());
-        void saveCandles(next.symbol, candles).catch(() => {});
+        saveCandles(next.symbol, candles);
       } catch (e) {
         failed++;
         if (e instanceof RateLimited) limited = true;
@@ -71,6 +71,7 @@ async function refresh() {
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
+  await flushCandles();
   state.error = limited
     ? "The price source is limiting requests. Continuing in 1 minute."
     : failed > INSTRUMENTS.length / 2
@@ -112,28 +113,37 @@ async function updatePrices() {
   } catch {}
 }
 
-const restore = { started: false };
+// Serverless hosts (Vercel) freeze a function once its response is sent: background work must be handed to after(),
+// and long-lived connections (the Upstox live stream) cannot stay open.
+const serverless = !!process.env.VERCEL;
+let restoring: Promise<void> | null = null;
 
+// After a restart, the candles saved in the database, so the first page shows data at once.
+export function ready() {
+  if (state.entries.size) return Promise.resolve();
+  return (restoring ??= savedCandles()
+    .then((saved) => {
+      for (const i of INSTRUMENTS) if (saved.has(i.symbol) && !state.entries.has(i.symbol)) add(i, saved.get(i.symbol)!, 0);
+    })
+    .catch(() => {
+      restoring = null;
+    }));
+}
+
+// Starts whatever refreshing is due and returns it, so a route can keep the function alive for it (after()).
 // Refreshes only happen while somebody has the page open (or the Telegram loop is running).
-export function ensureFresh() {
+export function ensureFresh(): Promise<unknown> {
   const now = Date.now();
-  // After a restart, show the saved candles while new ones download.
-  if (!state.entries.size && !restore.started) {
-    restore.started = true;
-    void savedCandles()
-      .then((saved) => {
-        for (const i of INSTRUMENTS) if (saved.has(i.symbol) && !state.entries.has(i.symbol)) add(i, saved.get(i.symbol)!, 0);
-      })
-      .catch(() => {});
-  }
+  const work: Promise<unknown>[] = [ready()];
   const due = now >= state.startedAt + (marketOpen(now) ? OPEN_REFRESH : CLOSED_REFRESH);
-  if (!state.running && due && now >= state.pausedUntil) void refresh();
-  if (upstoxReady() && !state.hooked) {
+  if (!state.running && due && now >= state.pausedUntil) work.push(refresh());
+  if (upstoxReady() && !serverless && !state.hooked) {
     state.hooked = true;
     onTick(applyPrice);
     startStream(INSTRUMENTS.map((i) => i.symbol), () => marketOpen(Date.now()));
   }
-  if (upstoxReady() && !streaming() && marketOpen(now) && state.entries.size && now - state.pricedAt > 30_000) void updatePrices();
+  if (upstoxReady() && !streaming() && marketOpen(now) && state.entries.size && now - state.pricedAt > 30_000) work.push(updatePrices());
+  return Promise.all(work);
 }
 
 export type Row = Omit<Analysis, "zones" | "above" | "below" | "sweeps"> & Session & {
@@ -159,7 +169,6 @@ export type Scan = {
 
 // Without full access, only the indices and the top 3 stocks on each side leave the server.
 export function scan(full: boolean): Scan {
-  ensureFresh();
   if (state.dirty.size && Date.now() - state.analyzedAt > 3000) {
     state.analyzedAt = Date.now();
     catchUp([...state.dirty]);

@@ -1,11 +1,14 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { currentUser, hasFullAccess } from "@/lib/auth";
-import { detail, scan } from "@/lib/feed";
+import { detail, ensureFresh, ready, scan } from "@/lib/feed";
 
 // The forming 5-minute candle of one stock, read from memory: an open chart asks for it every second.
 export async function GET(request: NextRequest) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first" }, { status: 401 });
+  // Saved candles first, so there is data at once; refreshing carries on after the response is sent.
+  await ready();
+  after(() => ensureFresh());
   const symbol = request.nextUrl.searchParams.get("symbol") ?? "";
   if (!await hasFullAccess(user) && !scan(false).rows.some((r) => r.symbol === symbol))
     return Response.json({ error: "Premium only" }, { status: 403 });

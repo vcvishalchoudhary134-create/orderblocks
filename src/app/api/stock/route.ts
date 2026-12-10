@@ -1,10 +1,13 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { currentUser, hasFullAccess } from "@/lib/auth";
-import { detail, scan } from "@/lib/feed";
+import { detail, ensureFresh, ready, scan } from "@/lib/feed";
 
 export async function GET(request: NextRequest) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first" }, { status: 401 });
+  // Saved candles first, so there is data at once; refreshing carries on after the response is sent.
+  await ready();
+  after(() => ensureFresh());
   const q = request.nextUrl.searchParams;
   const symbol = q.get("symbol") ?? "";
   if (!await hasFullAccess(user) && !scan(false).rows.some((r) => r.symbol === symbol))

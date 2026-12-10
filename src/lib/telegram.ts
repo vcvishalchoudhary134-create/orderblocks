@@ -73,7 +73,7 @@ const alertsToday = async (day: string) =>
 async function post() {
   const { tgFree, tgPaid } = await getSettings();
   if (!tgFree && !tgPaid) return;
-  ensureFresh();
+  await ensureFresh();
   const now = Date.now();
   const data = scan(true);
   if (data.loading || !data.rows.length || !data.lastCandle) return;
