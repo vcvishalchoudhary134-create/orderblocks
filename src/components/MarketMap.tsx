@@ -1,6 +1,7 @@
 "use client";
 
 import type { Row } from "@/lib/feed";
+import { NON_FNO } from "@/lib/universe";
 import { percent } from "@/lib/format";
 import { useWidth } from "./useWidth";
 
@@ -14,7 +15,8 @@ export default function MarketMap({ rows, active, onHover, onPick }: {
   onPick: (symbol: string) => void;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const limit = Math.max(1, Math.ceil(Math.max(0, ...rows.map((r) => Math.abs(r.fromOpen)))));
+  // The scale follows the F&O stocks only: a Non-F&O stock that moves a lot sits at the edge instead of stretching it.
+  const limit = Math.max(1, Math.ceil(Math.max(0, ...rows.filter((r) => r.sector !== NON_FNO).map((r) => Math.abs(r.fromOpen)))));
   const half = Math.max(1, Math.floor((width - CELL) / 2 / CELL));
   const stacks = new Map<string, number>();
   const dots = [...rows]
@@ -22,7 +24,7 @@ export default function MarketMap({ rows, active, onHover, onPick }: {
     .map((r) => {
       const up = r.fromOpen >= 0;
       // Square-root scale: most stocks sit near zero and need the room.
-      const column = Math.round(Math.sign(r.fromOpen) * Math.sqrt(Math.abs(r.fromOpen) / limit) * half);
+      const column = Math.round(Math.sign(r.fromOpen) * Math.sqrt(Math.min(1, Math.abs(r.fromOpen) / limit)) * half);
       const key = `${up}${column}`;
       const level = stacks.get(key) ?? 0;
       stacks.set(key, level + 1);

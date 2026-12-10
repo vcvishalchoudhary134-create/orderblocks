@@ -1,7 +1,7 @@
 import { analyze, istDay, resample, session, type Analysis, type Candle, type Sweep } from "./engine";
 import { fetchCandles, flushCandles, RateLimited, saveCandles, savedCandles, source } from "./prices";
 import { onTick, startStream, streaming, type Tick } from "./stream";
-import { upstoxPrices, upstoxReady } from "./upstox";
+import { upstoxKey, upstoxPrices, upstoxReady } from "./upstox";
 import { INSTRUMENTS, type Instrument } from "./universe";
 
 const OPEN_REFRESH = 2 * 60_000;
@@ -209,9 +209,44 @@ export type Detail = { symbol: string; candles: Candle[]; analysis: Analysis };
 
 export function detail(symbol: string, minutes: 5 | 15 | 60): Detail | null {
   if (state.dirty.has(symbol)) catchUp([symbol]);
-  const entry = state.entries.get(symbol);
+  const entry = state.entries.get(symbol) ?? others.get(symbol);
   if (!entry) return null;
   const candles = minutes === 5 ? entry.candles : resample(entry.candles, minutes * 60);
   const analysis = minutes === 5 ? entry.analysis : analyze(candles, minutes * 60, Date.now() / 1000);
   return { symbol, candles: candles.slice(-120), analysis };
+}
+
+// Any other NSE stock, loaded when somebody opens its chart from search and kept for a few minutes.
+// These are not scanned, so they never appear on the board.
+const others = ((globalThis as unknown as { feedOthers?: Map<string, Entry> }).feedOthers ??= new Map());
+const loading = new Map<string, Promise<void>>();
+const scanned = new Set(INSTRUMENTS.map((i) => i.symbol));
+
+export const isNseStock = (symbol: string) => scanned.has(symbol) || !!upstoxKey(symbol);
+
+export async function lookup(symbol: string) {
+  if (scanned.has(symbol) || !upstoxKey(symbol)) return;
+  const now = Date.now();
+  const kept = others.get(symbol);
+  if (kept && now - kept.at < (marketOpen(now) ? OPEN_REFRESH : CLOSED_REFRESH)) return;
+  let work = loading.get(symbol);
+  if (!work) {
+    work = (async () => {
+      try {
+        const instrument: Instrument = { symbol, sector: "Not scanned", index: false };
+        const candles = await fetchCandles(instrument);
+        if (candles.length >= 30) {
+          const analysis = analyze(candles, 300, Date.now() / 1000);
+          others.set(symbol, { instrument, candles, analysis, session: session(candles), at: Date.now() });
+          // Keep memory small: only the 30 charts opened last.
+          if (others.size > 30) others.delete(others.keys().next().value!);
+        }
+      } catch {
+      } finally {
+        loading.delete(symbol);
+      }
+    })();
+    loading.set(symbol, work);
+  }
+  await work;
 }

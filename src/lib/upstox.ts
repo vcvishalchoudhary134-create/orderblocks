@@ -1,4 +1,5 @@
 import type { Candle } from "./engine";
+import NSE from "./nse-stocks.json";
 import KEYS from "./upstox-keys.json";
 
 // Candles and prices from Upstox, a licensed source. Needs UPSTOX_ACCESS_TOKEN in .env.
@@ -8,7 +9,7 @@ import KEYS from "./upstox-keys.json";
 export class UpstoxLimited extends Error {}
 
 export const upstoxReady = () => !!process.env.UPSTOX_ACCESS_TOKEN;
-export const upstoxKey = (symbol: string) => (KEYS as Record<string, string>)[symbol];
+export const upstoxKey = (symbol: string) => (KEYS as Record<string, string>)[symbol] ?? (NSE as Record<string, string[]>)[symbol]?.[0];
 
 const store = globalThis as unknown as { upstoxCalls?: number[]; upstoxHistory?: Map<string, { day: string; candles: Candle[] }> };
 const calls = (store.upstoxCalls ??= []);

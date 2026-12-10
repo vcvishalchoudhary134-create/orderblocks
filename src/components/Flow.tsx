@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Row } from "@/lib/feed";
+import { NON_FNO } from "@/lib/universe";
 import { percent } from "@/lib/format";
 import { useWidth } from "./useWidth";
 
@@ -45,9 +46,10 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
   const left = roomy ? 122 : 0;
   const plot = Math.max(0, width - left - BARS);
   const middle = height / 2;
-  const limit = Math.max(1, ...rows.flatMap((r) => r.path.map(Math.abs)));
+  // The scale follows the F&O stocks only; a Non-F&O line that goes further is held at the edge.
+  const limit = Math.max(1, ...rows.filter((r) => r.sector !== NON_FNO).flatMap((r) => r.path.map(Math.abs)));
   const x = (i: number) => left + (Math.min(i, STEPS) / STEPS) * plot;
-  const y = (v: number) => middle - Math.sign(v) * (Math.abs(v) / limit) ** 0.75 * (middle - 22);
+  const y = (v: number) => middle - Math.sign(v) * Math.min(1, Math.abs(v) / limit) ** 0.75 * (middle - 22);
   const line = (r: Row) => r.path.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const now = x(Math.max(1, ...rows.map((r) => r.path.length - 1)));
   const on = rows.find((r) => r.symbol === active);
@@ -229,7 +231,13 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
   );
 }
 
+// Sectors ranked by average move. The Non-F&O stocks are not a sector, so they are left out (see extraOf).
 export function sectorsOf(rows: Row[]) {
+  return group(rows.filter((r) => r.sector !== NON_FNO));
+}
+const extraOf = (rows: Row[]) => group(rows.filter((r) => r.sector === NON_FNO))[0];
+
+function group(rows: Row[]) {
   return Object.entries(Object.groupBy(rows, (r) => r.sector))
     .map(([name, list = []]) => ({
       name,
@@ -242,23 +250,30 @@ export function sectorsOf(rows: Row[]) {
 // One segment per stock: how many in the sector are up and how many are down. A rail on the left
 // runs green to red down the ranking.
 function Sectors({ rows }: { rows: Row[] }) {
+  const extra = extraOf(rows);
   return (
     <ul
       className="relative flex h-full flex-col justify-around gap-px py-2 pl-3 pr-1 font-mono text-[9px] leading-[1.1] before:absolute before:inset-y-2 before:left-1 before:w-[2px] before:rounded-full before:bg-linear-to-b before:from-bull before:via-white/20 before:to-bear before:shadow-[0_0_8px_rgba(255,255,255,.2)]"
       aria-label="Sectors by average move"
     >
-      {sectorsOf(rows).map((s) => (
-        <li key={s.name} className="relative">
-          <span className={`absolute -left-2 top-[3px] h-px w-1.5 ${s.average < 0 ? "bg-bear" : "bg-bull"}`} aria-hidden />
-          <span className="flex justify-between gap-1 whitespace-nowrap">
-            <span className="truncate uppercase tracking-wide text-ink/80">{s.name}</span>
-            <span className={s.average < 0 ? "text-bear" : "text-bull"}>{percent(s.average)}</span>
-          </span>
-          <span className="mt-px flex h-[3px] gap-px" aria-hidden>
-            {s.stocks.map((r) => <span key={r.symbol} className={`flex-1 ${r.fromOpen < 0 ? "bg-bear/80" : "bg-bull/80"}`} />)}
-          </span>
-        </li>
-      ))}
+      {sectorsOf(rows).map((s) => <SectorItem key={s.name} s={s} />)}
+      {extra && <SectorItem s={extra} extra />}
     </ul>
+  );
+}
+
+// The Non-F&O stocks come last, under a dashed line, so the sector ranking above is unchanged.
+function SectorItem({ s, extra }: { s: ReturnType<typeof group>[number]; extra?: boolean }) {
+  return (
+    <li className={`relative ${extra ? "mt-1 border-t border-dashed border-white/15 pt-1.5" : ""}`}>
+      <span className={`absolute -left-2 ${extra ? "top-[9px]" : "top-[3px]"} h-px w-1.5 ${s.average < 0 ? "bg-bear" : "bg-bull"}`} aria-hidden />
+      <span className="flex justify-between gap-1 whitespace-nowrap">
+        <span className="truncate uppercase tracking-wide text-ink/80">{s.name}</span>
+        <span className={s.average < 0 ? "text-bear" : "text-bull"}>{percent(s.average)}</span>
+      </span>
+      <span className="mt-px flex h-[3px] gap-px" aria-hidden>
+        {s.stocks.map((r) => <span key={r.symbol} className={`flex-1 ${r.fromOpen < 0 ? "bg-bear/80" : "bg-bull/80"}`} />)}
+      </span>
+    </li>
   );
 }

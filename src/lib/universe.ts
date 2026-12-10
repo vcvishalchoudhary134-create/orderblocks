@@ -1,3 +1,6 @@
+// extra-stocks.json: stocks without futures and options that are still scanned, under "Non-F&O".
+// Add a symbol as NSE writes it, then run "npm run update-stocks".
+import EXTRA_STOCKS from "./extra-stocks.json";
 import stocks from "./stocks.json";
 
 // Sector of each stock. The stocks themselves come from stocks.json (see scripts/update-stocks.ts).
@@ -29,10 +32,14 @@ const SECTORS: Record<string, string> = {
 };
 const sectorOf = new Map(Object.entries(SECTORS).flatMap(([name, list]) => list.split(" ").map((s) => [s, name] as const)));
 
+// Sector name of the extra stocks. They are kept out of the sector ranking and shown last, under a divider.
+export const NON_FNO = "Non-F&O";
+
 export type Instrument = { symbol: string; sector: string; index: boolean };
 
 export const INSTRUMENTS: Instrument[] = [
   { symbol: "NIFTY", sector: "Index", index: true },
   { symbol: "BANKNIFTY", sector: "Index", index: true },
   ...stocks.map((symbol) => ({ symbol, sector: sectorOf.get(symbol) ?? "Others", index: false })),
+  ...EXTRA_STOCKS.filter((symbol) => !stocks.includes(symbol)).map((symbol) => ({ symbol, sector: NON_FNO, index: false })),
 ];
