@@ -1,0 +1,323 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --page: #10161a;
+  --panel: #19222a;
+  --ink: #f7f9f8;
+  --muted: #b0bcc2;
+  --line: #2f3c44;
+  --bull: #00b894;
+  --bear: #e0403f;
+  --accent: #c8f135;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-bull: var(--bull);
+  --color-bear: var(--bear);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-inter);
+  --font-serif: var(--font-inter);
+}
+
+html {
+  /* Same as AutoApply CV: 16px on public pages, a compact 14px inside the app (pages with the app sidebar). */
+  font-size: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+html:has(nav[data-app]) {
+  font-size: 87.5%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft colour behind everything, so the frosted glass surfaces have something to blur. Static, so it costs nothing. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40rem 30rem at 8% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(45rem 35rem at 100% 25%, color-mix(in oklab, var(--bull) 16%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 30% 100%, rgb(124 92 255 / 0.14), transparent 70%),
+    radial-gradient(35rem 28rem at 85% 95%, color-mix(in oklab, var(--bear) 10%, transparent), transparent 70%);
+}
+
+/* Frosted glass: a see-through surface that blurs what is behind it, with a thin light edge on top. */
+@utility glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.03));
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-color: rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 24px 60px -30px rgb(0 0 0 / 0.9);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@utility btn {
+  display: inline-block;
+  cursor: pointer;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0.6rem 1.25rem;
+  text-align: center;
+  font-weight: 600;
+  color: #0e1200;
+  &:hover {
+    filter: brightness(1.08);
+  }
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+
+@utility btn-quiet {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  &:hover {
+    border-color: var(--muted);
+  }
+}
+
+@utility field {
+  display: block;
+  margin-top: 0.35rem;
+  width: 100%;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.3);
+  padding: 0.7rem 0.9rem;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover {
+    border-color: rgb(255 255 255 / 0.22);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+}
+
+@utility panel {
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.03)), color-mix(in oklab, var(--panel) 70%, transparent);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--bull) 40%, transparent);
+}
+
+@utility btn-ghost {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 0.75rem 1.4rem;
+  font-weight: 600;
+  color: var(--accent);
+  &:hover {
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+  }
+}
+
+@utility text-gradient-bull {
+  background: linear-gradient(100deg, var(--bull), #7fe3c9 60%, var(--accent));
+  background-clip: text;
+  color: transparent;
+}
+
+/* A faint grid with green and amber light behind the hero. */
+@utility glow-hero {
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, color-mix(in oklab, var(--bull) 22%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 90% 10%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 40% 20%, black, transparent 70%);
+    opacity: 0.5;
+  }
+}
+
+/* Grey studio light, like a photo of a trading desk, fading into the page. */
+@utility studio {
+  background: radial-gradient(90rem 44rem at 50% 0%, #7a8286 0%, #3d4448 45%, var(--page) 88%);
+}
+
+@utility glow-pricing {
+  background: radial-gradient(50rem 26rem at 50% 30%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%);
+}
+
+/* The card used across the site: a soft raised surface, no outline. */
+@utility card {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03));
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 30px 80px -30px black;
+}
+
+@utility auth-card {
+  margin-inline: auto;
+  margin-block: 4rem;
+  width: min(28rem, calc(100% - 2rem));
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03));
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 30px 80px -30px black;
+  padding: 2.25rem;
+  box-shadow: 0 30px 80px -30px black, 0 30px 80px -50px color-mix(in oklab, var(--accent) 50%, transparent);
+}
+
+/* Feature phones: a slow float, a scan line sweeping the screen, and labels that bob beside them. */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-14px) rotate(1deg); }
+}
+@keyframes scan {
+  0% { transform: translateY(-15%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@utility animate-float { animation: float 7s ease-in-out infinite; will-change: transform; }
+@utility animate-scan { animation: scan 3.6s ease-in-out infinite; will-change: transform; }
+@utility animate-bob { animation: bob 4s ease-in-out infinite; }
+@utility animate-glow { animation: glow 6s ease-in-out infinite; will-change: opacity; }
+/* Fades a block up as it scrolls into view, where the browser supports scroll timelines. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 25%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-float, .animate-scan, .animate-bob, .animate-glow, .reveal { animation: none !important; }
+  .animate-scan { display: none; }
+}
+
+/* Comparison: dashes flowing into and out of the OrderBlocks hub. */
+@keyframes dash { to { stroke-dashoffset: -40; } }
+@utility animate-dash { animation: dash 1.4s linear infinite; }
+@keyframes ring {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@utility animate-ring { animation: ring 2.6s ease-out infinite; }
+/* Each list point rises in as it scrolls into view; the delay is set inline. */
+@utility reveal-item {
+  @supports (animation-timeline: view()) {
+    animation: rise linear both;
+    animation-timeline: view();
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-dash, .animate-ring, .reveal-item { animation: none !important; }
+}
+
+/* The trading-day line grows as its section scrolls into view. */
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@utility day-line {
+  @supports (animation-timeline: view()) {
+    animation: grow-y linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 60%;
+    @media (width >= 48rem) {
+      animation-name: grow-x;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-line { animation: none !important; }
+}
+
+/* Onboarding: each question slides in from the side it came from (--from). */
+@keyframes step-in { from { opacity: 0; transform: translateX(var(--from, 48px)); } }
+
+/* Home: the ticker tape, a flash when a number changes, and a soft pulse on live points. */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@utility animate-marquee { animation: marquee 60s linear infinite; will-change: transform; }
+@keyframes flash { from { background: color-mix(in oklab, currentColor 30%, transparent); } to { background: transparent; } }
+@utility animate-flash { animation: flash 1.2s ease-out; }
+@keyframes beat { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(1.9); } }
+@utility animate-beat { animation: beat 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .animate-marquee, .animate-beat { animation: none; } }
+
+/* A bright pulse running along a chart line from its start to its end. Needs pathLength="100". */
+@keyframes travel { from { stroke-dashoffset: 112; } to { stroke-dashoffset: 0; } }
+@utility animate-travel { stroke-dasharray: 12 100; animation: travel 2.8s cubic-bezier(.45,0,.55,1) infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-travel { display: none; } }
+
+/* HUD frame: small corner brackets in the element's --hud color, drawn over its content. */
+.hud { position: relative; }
+.hud::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  --l: 7px; --c: var(--hud, rgba(255,255,255,.5));
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) top left / 1px var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) top right / 1px var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) bottom left / 1px var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) bottom right / 1px var(--l);
+  background-repeat: no-repeat;
+}

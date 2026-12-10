@@ -1,0 +1,333 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { randomBytes } from "node:crypto";
+import { headers } from "next/headers";
+import { requireAdmin, requireUser } from "@/lib/auth";
+import { get, run, transaction } from "@/lib/db";
+import { checkPassword } from "@/lib/password";
+import { activateOrder, extend } from "@/lib/payments";
+import { createOrder, razorpayKeyId, razorpayReady } from "@/lib/razorpay";
+import { adminClient, authClient } from "@/lib/supabase";
+import { allPlans, getSettings } from "@/lib/settings";
+
+export type Message = { ok: boolean; text: string } | null;
+
+const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+const fail = (message: string): Message => ({ ok: false, text: message });
+const nextPath = (form: FormData) => {
+  const next = text(form, "next");
+  return /^\/[a-z/]*$/.test(next) && !next.startsWith("//") ? next : "/app/home";
+};
+
+// Failed sign-ins per email, held in memory: 10 in 15 minutes. Supabase limits attempts as well.
+const failures = new Map<string, number[]>();
+const recent = (email: string) => (failures.get(email) ?? []).filter((t) => t > Date.now() - 900_000);
+
+// Where links in sign-up and password emails lead back to.
+const origin = async () => {
+  const h = await headers();
+  return process.env.SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+};
+
+export async function register(_: Message, form: FormData): Promise<Message> {
+  const [name, email, password] = [text(form, "name"), text(form, "email").toLowerCase(), String(form.get("password") ?? "")];
+  if (!name || name.length > 80) return fail("Enter your name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return fail("Enter a valid email address.");
+  if (password.length < 8 || password.length > 200) return fail("Use a password of at least 8 characters.");
+  // An account from before Supabase Auth: Supabase doesn't know it yet.
+  if (await get("SELECT 1 FROM users WHERE email = ? AND auth_id IS NULL AND legacy_password IS NOT NULL", email))
+    return fail("An account with this email already exists. Sign in instead.");
+  const supabase = await authClient();
+  const { data, error } = await supabase.auth.signUp({
+    email, password,
+    options: { data: { name }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(nextPath(form))}` },
+  });
+  if (error) return fail(error.code === "user_already_exists" ? "An account with this email already exists. Sign in instead." : error.message);
+  // With email confirmation on, there is no session until the link in the email is opened.
+  if (!data.session) return { ok: true, text: `Almost done. We sent a link to ${email}. Open it to confirm your email, then you're in.` };
+  redirect(nextPath(form));
+}
+
+// An account from before Supabase Auth: checks the old password once, then moves it to Supabase.
+async function moveOldAccount(email: string, password: string) {
+  const old = await get<{ id: number; auth_id: string | null; name: string; legacy_password: string }>(
+    "SELECT id, auth_id, name, legacy_password FROM users WHERE email = ? AND legacy_password IS NOT NULL AND blocked = 0", email,
+  );
+  if (!old || !(await checkPassword(password, old.legacy_password))) return false;
+  const admin = adminClient();
+  const { error } = old.auth_id
+    ? await admin.auth.admin.updateUserById(old.auth_id, { password, email_confirm: true })
+    : await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name: old.name } });
+  if (error) return false;
+  await run("UPDATE users SET legacy_password = NULL WHERE id = ?", old.id);
+  return true;
+}
+
+export async function login(_: Message, form: FormData): Promise<Message> {
+  const email = text(form, "email").toLowerCase();
+  const password = String(form.get("password") ?? "").slice(0, 200);
+  if (recent(email).length >= 10) return fail("Too many attempts. Try again in 15 minutes.");
+  const supabase = await authClient();
+  let { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error?.code === "email_not_confirmed") return fail("Confirm your email first: open the link we sent you. Check spam too.");
+  if (error && (await moveOldAccount(email, password))) ({ data, error } = await supabase.auth.signInWithPassword({ email, password }));
+  if (error || !data.user) {
+    failures.set(email, [...recent(email), Date.now()]);
+    return fail("Email or password is wrong.");
+  }
+  if (await get("SELECT 1 FROM users WHERE auth_id = ? AND blocked = 1", data.user.id)) {
+    await supabase.auth.signOut();
+    return fail("This account is blocked.");
+  }
+  failures.delete(email);
+  redirect(nextPath(form));
+}
+
+export async function logout() {
+  await (await authClient()).auth.signOut();
+  redirect("/");
+}
+
+// Sends a reset link. The reply is the same whether or not the email has an account.
+export async function forgotPassword(_: Message, form: FormData): Promise<Message> {
+  const email = text(form, "email").toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Enter a valid email address.");
+  if (recent(`reset:${email}`).length >= 3) return fail("We already sent a few links. Try again in 15 minutes.");
+  failures.set(`reset:${email}`, [...recent(`reset:${email}`), Date.now()]);
+  // An old account has no Supabase login yet: give it one (with a random password) so the reset link works.
+  const old = await get<{ name: string }>("SELECT name FROM users WHERE email = ? AND auth_id IS NULL AND blocked = 0", email);
+  if (old) await adminClient().auth.admin.createUser({ email, email_confirm: true, user_metadata: { name: old.name }, password: randomBytes(24).toString("hex") });
+  await (await authClient()).auth.resetPasswordForEmail(email, { redirectTo: `${await origin()}/auth/callback?next=/reset-password` });
+  return { ok: true, text: `If ${email} has an account, a reset link is on its way. Check spam too.` };
+}
+
+// After the reset link: the person is signed in and chooses a new password.
+export async function resetPassword(_: Message, form: FormData): Promise<Message> {
+  const password = String(form.get("password") ?? "");
+  if (password.length < 8 || password.length > 200) return fail("Use a password of at least 8 characters.");
+  if (password !== String(form.get("confirm") ?? "")) return fail("The two passwords don't match.");
+  const supabase = await authClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return fail(error.code === "same_password" ? "Choose a password different from the old one." : "This reset link has expired. Ask for a new one.");
+  const { data } = await supabase.auth.getUser();
+  if (data.user) await run("UPDATE users SET legacy_password = NULL WHERE auth_id = ?", data.user.id);
+  redirect("/app/home");
+}
+
+export async function submitPayment(_: Message, form: FormData): Promise<Message> {
+  const user = await requireUser("/checkout");
+  const settings = await getSettings();
+  if (!settings.upi) return fail("Payments are not open yet.");
+  const plan = allPlans(settings).find((p) => p.id === text(form, "plan"));
+  if (!plan) return fail("Choose a plan.");
+  if (plan.id === "trial" && await get("SELECT 1 FROM payments WHERE user_id = ? AND plan = 'trial' AND status IN ('pending', 'approved')", user.id))
+    return fail("The Starter plan can be bought once per account.");
+  const reference = text(form, "reference");
+  if (!/^\d{12}$/.test(reference)) return fail("Enter the 12-digit UPI reference number from your payment app.");
+  const result = await run(
+    "INSERT INTO payments (user_id, days, amount, reference, created_at, plan) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+    user.id, plan.days, plan.amount, reference, Date.now(), plan.id,
+  );
+  if (!result.changes) return fail("This reference number was already submitted.");
+  revalidatePath("/admin");
+  return { ok: true, text: "Received. Your plan starts once we have checked the payment." };
+}
+
+// Razorpay: makes an order for the chosen plan. The browser then opens Razorpay Checkout with it.
+export async function startRazorpay(planId: string) {
+  const user = await requireUser("/checkout");
+  if (!razorpayReady()) return { error: "Online payments are not set up yet." };
+  const plan = allPlans(await getSettings()).find((p) => p.id === planId);
+  if (!plan) return { error: "Choose a plan." };
+  if (plan.id === "trial" && (await get("SELECT 1 FROM payments WHERE user_id = ? AND plan = 'trial' AND status IN ('pending', 'approved')", user.id)))
+    return { error: "The Starter plan can be bought once per account." };
+  try {
+    const order = await createOrder(plan.amount, `u${user.id}-${Date.now()}`, { user: String(user.id), plan: plan.id });
+    await run(
+      "INSERT INTO payments (user_id, days, amount, reference, status, created_at, plan, provider) VALUES (?, ?, ?, ?, 'created', ?, ?, 'razorpay')",
+      user.id, plan.days, plan.amount, order.id, Date.now(), plan.id,
+    );
+    return { order: order.id, amount: order.amount, key: razorpayKeyId(), plan: plan.name, name: user.name, email: user.email };
+  } catch {
+    return { error: "Could not start the payment. Please try again." };
+  }
+}
+
+// After Checkout: checks Razorpay's signature, then confirms the payment with Razorpay and starts the plan.
+export async function confirmRazorpay(orderId: string, paymentId: string, signature: string): Promise<Message> {
+  const user = await requireUser("/checkout");
+  const { checkoutSignatureOk } = await import("@/lib/razorpay");
+  const mine = await get("SELECT 1 FROM payments WHERE reference = ? AND user_id = ? AND provider = 'razorpay'", orderId, user.id);
+  if (!mine || !checkoutSignatureOk(orderId, paymentId, signature)) return fail("We could not verify this payment. If money left your account, contact us.");
+  try {
+    if (!(await activateOrder(orderId, paymentId))) return fail("The payment is not complete yet. If money left your account, it will start within a few minutes.");
+  } catch {
+    return fail("We could not confirm this payment. If money left your account, contact us with the payment ID.");
+  }
+  revalidatePath("/checkout");
+  revalidatePath("/app/account");
+  return { ok: true, text: "Payment received. Your plan is active." };
+}
+
+export async function submitReview(_: Message, form: FormData): Promise<Message> {
+  const user = await requireUser("/app/account");
+  const review = text(form, "review");
+  if (review.length < 10 || review.length > 600) return fail("Write between 10 and 600 characters.");
+  await run(
+    `INSERT INTO reviews (user_id, text, created_at) VALUES (?, ?, ?)
+     ON CONFLICT (user_id) DO UPDATE SET text = excluded.text, approved = 0, created_at = excluded.created_at`,
+    user.id, review, Date.now(),
+  );
+  revalidatePath("/admin");
+  return { ok: true, text: "Thank you. It will appear after we have read it." };
+}
+
+export async function decidePayment(form: FormData) {
+  await requireAdmin();
+  const id = Number(form.get("id"));
+  const approve = form.get("decision") === "approve";
+  const plans = allPlans(await getSettings());
+  await transaction(async (db) => {
+    // FOR UPDATE: two clicks at once cannot both approve it.
+    const payment = await db.get<{ user_id: number; days: number; plan: string | null }>(
+      "SELECT user_id, days, plan FROM payments WHERE id = ? AND status = 'pending' FOR UPDATE", id,
+    );
+    if (!payment) return;
+    await db.run("UPDATE payments SET status = ? WHERE id = ?", approve ? "approved" : "rejected", id);
+    if (approve) await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db);
+  });
+  revalidatePath("/admin");
+}
+
+export async function changeUser(form: FormData) {
+  const admin = await requireAdmin();
+  const id = Number(form.get("id"));
+  const change = form.get("change");
+  if (change === "month") await extend(id, 30);
+  if (change === "year") await extend(id, 365);
+  if (change === "plus") await extend(id, 30, true);
+  if (change === "end") await run("UPDATE users SET paid_until = 0, plus_until = 0 WHERE id = ?", id);
+  if ((change === "block" && id !== admin.id) || change === "unblock") {
+    const block = change === "block";
+    const row = await get<{ auth_id: string | null }>("SELECT auth_id FROM users WHERE id = ?", id);
+    await run("UPDATE users SET blocked = ? WHERE id = ?", block ? 1 : 0, id);
+    // Supabase also refuses their sign-in, and their session cannot be refreshed.
+    if (row?.auth_id) await adminClient().auth.admin.updateUserById(row.auth_id, { ban_duration: block ? "876000h" : "none" });
+  }
+  revalidatePath("/admin");
+}
+
+// A feature idea, an issue or a rating. An issue, or a "bad" verdict, opens a ticket.
+export async function sendFeedback(_: Message, form: FormData): Promise<Message> {
+  const user = await requireUser("/app/home");
+  const kind = ["feature", "issue", "general"].includes(text(form, "kind")) ? text(form, "kind") : "general";
+  const rating = Math.round(Number(form.get("rating")));
+  const mood = ["good", "bad"].includes(text(form, "mood")) ? text(form, "mood") : null;
+  const message = text(form, "message");
+  if (message.length < 5 || message.length > 2000) return fail("Write between 5 and 2,000 characters.");
+  const recent = (await get<{ n: number }>("SELECT COUNT(*) n FROM feedback WHERE user_id = ? AND created_at > ?", user.id, Date.now() - 3600_000))!;
+  if (recent.n >= 10) return fail("That's a lot at once. Please try again in an hour.");
+  const ticket = kind === "issue" || mood === "bad" ? 1 : 0;
+  const { rows } = await run(
+    "INSERT INTO feedback (user_id, kind, rating, mood, message, page, ticket, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+    user.id, kind, rating >= 1 && rating <= 5 ? rating : null, mood, message, text(form, "page").slice(0, 200), ticket, Date.now(),
+  );
+  revalidatePath("/admin");
+  return {
+    ok: true,
+    text: ticket
+      ? `Ticket #OB-${rows[0].id} opened. We'll look into it and reply by email.`
+      : kind === "feature" ? "Thanks! Your idea is on our list." : "Thanks for the feedback!",
+  };
+}
+
+export async function decideFeedback(form: FormData) {
+  await requireAdmin();
+  await run("UPDATE feedback SET status = ? WHERE id = ?", form.get("status") === "closed" ? "closed" : "open", Number(form.get("id")));
+  revalidatePath("/admin");
+}
+
+export async function decideReview(form: FormData) {
+  await requireAdmin();
+  await run("UPDATE reviews SET approved = ? WHERE user_id = ?", form.get("decision") === "publish" ? 1 : 0, Number(form.get("id")));
+  revalidatePath("/", "layout");
+}
+
+export async function saveSettings(_: Message, form: FormData): Promise<Message> {
+  await requireAdmin();
+  const upi = text(form, "upi");
+  const [monthly, yearly, trial, plus, plusYearly] = ["monthly", "yearly", "trial", "plus", "plusYearly"].map((k) => Number(form.get(k)));
+  if (upi && !/^[\w.-]+@[\w.-]+$/.test(upi)) return fail("Enter a valid UPI ID, such as name@bank.");
+  if (![monthly, yearly, trial, plus, plusYearly].every((n) => Number.isInteger(n) && n > 0)) return fail("Prices must be whole rupees above 0.");
+  const [bannerText, bannerLink] = [text(form, "bannerText").slice(0, 160), text(form, "bannerLink")];
+  if (bannerLink && !/^\/[\w\-/#?=&]*$/.test(bannerLink)) return fail("The banner link must be a page on this site, starting with /.");
+  const values = { upi, monthly, yearly, trial, plus, plusYearly, paidOnly: form.get("paidOnly") ? 1 : 0, bannerText, bannerLink };
+  for (const [key, value] of Object.entries(values))
+    await run("INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, String(value));
+  revalidatePath("/", "layout");
+  return { ok: true, text: "Saved." };
+}
+
+// Telegram: the admin picks which of the bot's chats is free and which is paid, and can send a test.
+export async function saveTelegram(_: Message, form: FormData): Promise<Message> {
+  await requireAdmin();
+  const { seenChats, send, telegramReady } = await import("@/lib/telegram");
+  if (!telegramReady()) return fail("Add TELEGRAM_BOT_TOKEN to .env and restart the server first.");
+  const known = (await seenChats()).map((c) => c.id);
+  const [tgFree, tgPaid] = [text(form, "tgFree"), text(form, "tgPaid")];
+  if ([tgFree, tgPaid].some((id) => id && !known.includes(id))) return fail("Choose chats the bot has been added to.");
+  if (tgFree && tgFree === tgPaid) return fail("The free and the paid chat must be different.");
+  for (const [key, value] of Object.entries({ tgFree, tgPaid }))
+    await run("INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, value);
+  if (form.get("test")) {
+    try {
+      for (const [chat, name] of [[tgFree, "free"], [tgPaid, "paid"]]) if (chat) await send(chat, `Test from ${process.env.SITE_URL ?? "the site"}: this is the ${name} chat.`);
+    } catch (e) {
+      return fail(e instanceof Error ? e.message : "Telegram refused the message.");
+    }
+  }
+  revalidatePath("/admin");
+  return { ok: true, text: form.get("test") ? "Saved, and a test message was sent." : "Saved." };
+}
+
+// Sends a paying member to a one-person invite link for the paid chat.
+export async function joinTelegram() {
+  const user = await requireUser("/app/account");
+  const { inviteLink, telegramReady } = await import("@/lib/telegram");
+  if (user.plus_until <= Date.now() && user.role !== "admin") redirect("/checkout?plan=plus");
+  if (!telegramReady() || !(await getSettings()).tgPaid) redirect("/app/account");
+  redirect(await inviteLink(user.id));
+}
+
+export type Answers = {
+  experience: string;
+  markets: string[];
+  style: string;
+  goals: string[];
+  watch: string[];
+  alerts: string[];
+  plan: "free" | "monthly" | "yearly";
+};
+
+// The welcome questions. Saves the answers and the chosen stocks, then opens the scanner or checkout.
+export async function finishOnboarding(answers: Answers) {
+  const user = await requireUser("/app/welcome");
+  const { INSTRUMENTS } = await import("@/lib/universe");
+  const list = (v: unknown, max = 10) => (Array.isArray(v) ? v.map(String).slice(0, max) : []);
+  const clean: Answers = {
+    experience: String(answers.experience ?? "").slice(0, 40),
+    markets: list(answers.markets),
+    style: String(answers.style ?? "").slice(0, 40),
+    goals: list(answers.goals),
+    watch: list(answers.watch, 30).filter((s) => INSTRUMENTS.some((i) => i.symbol === s)),
+    alerts: list(answers.alerts),
+    plan: ["monthly", "yearly"].includes(answers.plan) ? answers.plan : "free",
+  };
+  await transaction(async (db) => {
+    await db.run("UPDATE users SET onboarding = ? WHERE id = ?", JSON.stringify(clean), user.id);
+    for (const symbol of clean.watch) await db.run("INSERT INTO watchlist (user_id, symbol) VALUES (?, ?) ON CONFLICT DO NOTHING", user.id, symbol);
+  });
+  redirect(clean.plan === "free" ? "/app/home" : `/checkout?plan=${clean.plan}`);
+}

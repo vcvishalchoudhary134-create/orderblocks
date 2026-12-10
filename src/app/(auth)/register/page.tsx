@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { register } from "@/app/actions";
+import ActionForm from "@/components/ActionForm";
+import AuthShell from "@/components/AuthShell";
+import { currentUser } from "@/lib/auth";
+import { STOCK_COUNT } from "@/content/site";
+
+export const metadata = { title: "Create account | OrderBlocks" };
+
+export default async function Page({ searchParams }: PageProps<"/register">) {
+  if (await currentUser()) redirect("/app/home");
+  const next = String((await searchParams).next ?? "/app/home");
+  return (
+    <AuthShell
+      kicker="Free account" title={`From ${STOCK_COUNT} charts to`} accent="a few." heading="Create account" sub="Free to start. No card needed."
+      lead="OrderBlocks scans the F&O list for order block zones and liquidity sweeps, so you only open the charts that matter."
+    >
+      <ActionForm action={register} button="Create account">
+        <input type="hidden" name="next" value={next} />
+        <label className="block">Name<input name="name" required maxLength={80} autoComplete="name" className="field" /></label>
+        <label className="mt-4 block">Email<input name="email" type="email" required autoComplete="email" className="field" /></label>
+        <label className="mt-4 block">Password, at least 8 characters<input name="password" type="password" required minLength={8} autoComplete="new-password" className="field" /></label>
+      </ActionForm>
+      <p className="mt-4 text-center text-xs text-muted">
+        By creating an account you accept the <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.
+      </p>
+      <p className="mt-4 text-center text-sm text-muted">Have an account? <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-semibold text-accent hover:underline">Sign in</Link></p>
+    </AuthShell>
+  );
+}

@@ -1,0 +1,183 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Candle, Zone } from "@/lib/engine";
+import type { Detail, Row } from "@/lib/feed";
+import { clock, distance, distanceLabel, percent, price } from "@/lib/format";
+import Chart from "./Chart";
+
+// `version` changes after every scan, so an open chart follows new prices.
+export default function StockDialog({ symbol, row, version, open, watched, onWatch, onClose }: {
+  symbol: string;
+  // The stock's scan row, for its sector and side.
+  row?: Row;
+  version: unknown;
+  // Market open: the last candle then moves every second.
+  open?: boolean;
+  watched?: boolean;
+  onWatch?: () => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [tf, setTf] = useState<5 | 15 | 60>(5);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => ref.current?.showModal(), []);
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}&tf=${tf}`, { signal: abort.signal })
+      .then(async (res) => {
+        setFailed(!res.ok);
+        if (res.ok) setDetail(await res.json());
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setFailed(true);
+      });
+    return () => abort.abort();
+  }, [symbol, tf, version]);
+
+  // While the market is open, the forming candle is fetched every second and merged into the chart's last bar.
+  const [live, setLive] = useState<Candle | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const res = await fetch(`/api/live?symbol=${encodeURIComponent(symbol)}`);
+        if (res.ok && !stopped) setLive(await res.json());
+      } catch {}
+    };
+    const id = setInterval(tick, 1000);
+    void tick();
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [symbol, open]);
+  const shown = useMemo(() => (detail && live ? merge(detail, live, tf) : detail), [detail, live, tf]);
+  const a = shown?.analysis;
+  const record = a && a.record.held + a.record.broke;
+  const sweep = a?.sweeps.at(-1);
+  const side = a?.side ?? row?.side ?? null;
+  const tone = side === "bull" ? "bull" : side === "bear" ? "bear" : null;
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      className={`hud m-auto w-[min(1100px,96vw)] max-w-none overflow-hidden rounded-md border bg-[#07090c] p-0 text-ink shadow-[0_40px_120px_-30px_rgba(0,0,0,1)] backdrop:bg-black/75 backdrop:backdrop-blur-sm ${
+        tone === "bull" ? "border-bull/30 [--hud:var(--bull)]" : tone === "bear" ? "border-bear/30 [--hud:var(--bear)]" : "border-white/10"
+      }`}
+      aria-label={`${symbol} chart`}
+    >
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-4 py-3 ${tone === "bull" ? "bg-linear-to-r from-bull/10 to-transparent" : tone === "bear" ? "bg-linear-to-r from-bear/10 to-transparent" : ""}`}>
+        {tone && (
+          <span className={`rounded-[3px] px-2 py-0.5 font-mono text-xs font-black tracking-wider text-page ${tone === "bull" ? "bg-bull shadow-[0_0_14px_var(--bull)]" : "bg-bear shadow-[0_0_14px_var(--bear)]"}`}>
+            {tone === "bull" ? "BULL" : "BEAR"}
+          </span>
+        )}
+        <h2 className="font-display text-xl font-bold">{symbol}</h2>
+        {row && <span className="text-sm text-muted">{row.sector}</span>}
+        {a && (
+          <>
+            <span className="font-mono text-lg tabular-nums">{price(a.price)}</span>
+            <span className={`rounded-[3px] px-1.5 py-0.5 font-mono text-xs ${a.fromOpen < 0 ? "bg-bear/15 text-bear" : "bg-bull/15 text-bull"}`}>{percent(a.fromOpen)}</span>
+          </>
+        )}
+        {open && live && (
+          <span className="flex items-center gap-1.5 rounded-full bg-bear/15 px-2 py-0.5 text-[11px] font-bold tracking-wider text-bear">
+            <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-bear opacity-75" /><span className="relative size-2 rounded-full bg-bear" /></span>
+            LIVE
+          </span>
+        )}
+        {onWatch && (
+          <button
+            onClick={onWatch} aria-pressed={watched}
+            className="flex cursor-pointer items-center gap-1 rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted hover:text-ink aria-pressed:border-accent/40 aria-pressed:bg-accent/15 aria-pressed:text-accent"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill={watched ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+              <path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3-5.5-3-5.5 3 1-6.3L3 9.7l6.2-.9z" />
+            </svg>
+            {watched ? "In watchlist" : "Watch"}
+          </button>
+        )}
+        <span className="ml-auto flex items-center gap-2">
+          <span className="flex rounded-md border border-white/10 bg-white/[0.03] p-0.5 font-mono text-xs">
+            {([5, 15, 60] as const).map((m) => (
+              <button
+                key={m} onClick={() => setTf(m)} aria-pressed={tf === m}
+                className="cursor-pointer rounded-[4px] px-2.5 py-1 text-muted transition hover:text-ink aria-pressed:bg-white/10 aria-pressed:font-semibold aria-pressed:text-ink"
+              >
+                {m === 60 ? "1H" : `${m}M`}
+              </button>
+            ))}
+          </span>
+          <button onClick={() => ref.current?.close()} aria-label="Close" className="grid size-8 cursor-pointer place-items-center rounded-md border border-white/10 text-muted hover:border-white/30 hover:text-ink">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </span>
+      </div>
+      {shown && a ? (
+        <>
+          <div className="bg-black/40"><Chart data={shown} /></div>
+          <dl className="grid grid-cols-2 gap-2 border-t border-white/10 p-3 text-sm md:grid-cols-3 lg:grid-cols-6">
+            <ZoneFact name="Supply zone" zone={a.supply} at={a.price} />
+            <ZoneFact name="Demand zone" zone={a.demand} at={a.price} />
+            <Fact name="Liquidity above" value={a.above.map(price).join(", ")} note="dashed lines" tone="text-amber-300" />
+            <Fact name="Liquidity below" value={a.below.map(price).join(", ")} note="dashed lines" tone="text-amber-300" />
+            <Fact
+              name="Zone record"
+              value={record ? `Held ${a.record.held} of ${record}` : ""}
+              note={record ? `zones on this chart that price came back to` : undefined}
+            />
+            <Fact
+              name="Last sweep"
+              value={sweep ? `${sweep.side === "high" ? "Above" : "Below"} ${price(sweep.p)}` : ""}
+              note={sweep ? `${clock(sweep.t, true)}, closed back ${sweep.side === "high" ? "below" : "above"}` : undefined}
+            />
+          </dl>
+        </>
+      ) : (
+        <p className="grid h-[500px] place-items-center text-sm text-muted">
+          {failed ? "This chart could not be loaded. Close it and try again." : "Loading candles…"}
+        </p>
+      )}
+    </dialog>
+  );
+}
+
+function Fact({ name, value, note, tone }: { name: string; value: string; note?: string; tone?: string }) {
+  return (
+    <div className="rounded-[4px] border border-white/[0.06] bg-white/[0.03] px-3 py-2">
+      <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">{name}</dt>
+      <dd className={`mt-0.5 font-mono text-[13px] ${value ? tone ?? "text-ink" : "text-muted"}`}>{value || "None nearby"}</dd>
+      {value && note && <dd className="text-[11px] text-muted">{note}</dd>}
+    </div>
+  );
+}
+
+function ZoneFact({ name, zone, at }: { name: string; zone: Zone | null; at: number }) {
+  return (
+    <Fact
+      name={name}
+      value={zone ? `${price(zone.bottom)} – ${price(zone.top)}` : ""}
+      note={zone ? `${distanceLabel(distance(at, zone))}, ${zone.tested ? "tested" : "fresh"}` : undefined}
+      tone={zone?.side === "demand" ? "text-bull" : "text-bear"}
+    />
+  );
+}
+
+// Folds the forming 5-minute candle into the chart's candles at any timeframe, and moves the price with it.
+function merge(d: Detail, k: Candle, tf: number): Detail {
+  const size = tf * 60;
+  const bucket = k.t - ((k.t - 2700) % size);
+  const candles = d.candles.slice();
+  const last = candles.at(-1);
+  if (!last || bucket < last.t) return d;
+  if (bucket > last.t) candles.push({ ...k, t: bucket });
+  else
+    candles[candles.length - 1] = tf === 5 ? { ...k } : { ...last, h: Math.max(last.h, k.h), l: Math.min(last.l, k.l), c: k.c };
+  const open = d.analysis.price / (1 + d.analysis.fromOpen / 100);
+  return { ...d, candles, analysis: { ...d.analysis, price: k.c, fromOpen: ((k.c - open) / open) * 100 } };
+}

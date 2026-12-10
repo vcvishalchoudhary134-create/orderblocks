@@ -1,0 +1,208 @@
+import { analyze, istDay, resample, session, type Analysis, type Candle, type Sweep } from "./engine";
+import { fetchCandles, RateLimited, saveCandles, savedCandles, source } from "./prices";
+import { onTick, startStream, streaming, type Tick } from "./stream";
+import { upstoxPrices, upstoxReady } from "./upstox";
+import { INSTRUMENTS, type Instrument } from "./universe";
+
+const OPEN_REFRESH = 2 * 60_000;
+const CLOSED_REFRESH = 15 * 60_000;
+const RATE_LIMIT_PAUSE = 60_000;
+
+type Session = ReturnType<typeof session>;
+type Entry = { instrument: Instrument; candles: Candle[]; analysis: Analysis; session: Session; at: number };
+type State = {
+  entries: Map<string, Entry>;
+  running: boolean;
+  startedAt: number;
+  pausedUntil: number;
+  error: string | null;
+  pricedAt: number;
+  // Stocks whose candles moved with live ticks since their analysis was last run.
+  dirty: Set<string>;
+  analyzedAt: number;
+  hooked: boolean;
+};
+
+// Kept on globalThis so dev-server reloads don't refetch everything.
+const store = globalThis as unknown as { feedV6?: State };
+const state = (store.feedV6 ??= {
+  entries: new Map(),
+  running: false,
+  startedAt: 0,
+  pausedUntil: 0,
+  error: null,
+  pricedAt: 0,
+  dirty: new Set(),
+  analyzedAt: 0,
+  hooked: false,
+});
+
+export function marketOpen(now: number) {
+  const ist = new Date(now + 19800_000);
+  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const weekday = ist.getUTCDay() % 6 !== 0;
+  return weekday && minutes >= 555 && minutes < 935; // 09:15 to 15:35, to catch the last candle
+}
+
+function add(instrument: Instrument, candles: Candle[], at: number) {
+  const analysis = analyze(candles, 300, Date.now() / 1000);
+  state.entries.set(instrument.symbol, { instrument, candles, analysis, session: session(candles), at });
+}
+
+async function refresh() {
+  state.running = true;
+  state.startedAt = Date.now();
+  // Missing and oldest first, so a refresh that gets cut short is continued by the next one.
+  const age = (i: Instrument) => state.entries.get(i.symbol)?.at ?? 0;
+  const queue = [...INSTRUMENTS].sort((a, b) => age(a) - age(b));
+  let failed = 0;
+  let limited = false;
+  const worker = async () => {
+    for (let next = queue.shift(); next && !limited; next = queue.shift()) {
+      try {
+        const candles = await fetchCandles(next);
+        if (candles.length < 30) throw new Error("too little history");
+        add(next, candles, Date.now());
+        void saveCandles(next.symbol, candles).catch(() => {});
+      } catch (e) {
+        failed++;
+        if (e instanceof RateLimited) limited = true;
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  state.error = limited
+    ? "The price source is limiting requests. Continuing in 1 minute."
+    : failed > INSTRUMENTS.length / 2
+      ? "Could not reach the price source. Showing the last prices loaded."
+      : null;
+  if (limited) {
+    state.pausedUntil = Date.now() + RATE_LIMIT_PAUSE;
+    state.startedAt = 0;
+  }
+  state.running = false;
+}
+
+// A new price moves the current 5-minute candle, or starts the next one. Analysis catches up in scan().
+function applyPrice(symbol: string, { price: p, t }: Tick) {
+  const entry = state.entries.get(symbol);
+  if (!entry || !p) return;
+  const bucket = t - (t % 300);
+  const last = entry.candles.at(-1)!;
+  if (bucket > last.t && istDay(bucket) === istDay(last.t)) entry.candles = [...entry.candles, { t: bucket, o: p, h: p, l: p, c: p, v: 0 }];
+  else if (bucket === last.t) entry.candles = [...entry.candles.slice(0, -1), { ...last, h: Math.max(last.h, p), l: Math.min(last.l, p), c: p }];
+  else return;
+  state.dirty.add(symbol);
+}
+
+function catchUp(symbols: Iterable<string>) {
+  for (const symbol of symbols) {
+    const e = state.entries.get(symbol);
+    if (e) add(e.instrument, e.candles, e.at);
+    state.dirty.delete(symbol);
+  }
+}
+
+// Without the live feed: one Upstox call every 30 seconds updates every stock's last price.
+async function updatePrices() {
+  state.pricedAt = Date.now();
+  try {
+    const t = Math.floor(Date.now() / 1000);
+    for (const [symbol, price] of await upstoxPrices([...state.entries.keys()])) applyPrice(symbol, { price, t });
+  } catch {}
+}
+
+const restore = { started: false };
+
+// Refreshes only happen while somebody has the page open (or the Telegram loop is running).
+export function ensureFresh() {
+  const now = Date.now();
+  // After a restart, show the saved candles while new ones download.
+  if (!state.entries.size && !restore.started) {
+    restore.started = true;
+    void savedCandles()
+      .then((saved) => {
+        for (const i of INSTRUMENTS) if (saved.has(i.symbol) && !state.entries.has(i.symbol)) add(i, saved.get(i.symbol)!, 0);
+      })
+      .catch(() => {});
+  }
+  const due = now >= state.startedAt + (marketOpen(now) ? OPEN_REFRESH : CLOSED_REFRESH);
+  if (!state.running && due && now >= state.pausedUntil) void refresh();
+  if (upstoxReady() && !state.hooked) {
+    state.hooked = true;
+    onTick(applyPrice);
+    startStream(INSTRUMENTS.map((i) => i.symbol), () => marketOpen(Date.now()));
+  }
+  if (upstoxReady() && !streaming() && marketOpen(now) && state.entries.size && now - state.pricedAt > 30_000) void updatePrices();
+}
+
+export type Row = Omit<Analysis, "zones" | "above" | "below" | "sweeps"> & Session & {
+  symbol: string;
+  sector: string;
+  index: boolean;
+  // A sweep in the last 30 minutes.
+  sweep: "high" | "low" | null;
+};
+export type Scan = {
+  rows: Row[];
+  tops: Detail[];
+  locked: boolean;
+  up: number;
+  down: number;
+  total: number;
+  loading: boolean;
+  error: string | null;
+  lastCandle: number | null;
+  open: boolean;
+  source: string;
+};
+
+// Without full access, only the indices and the top 3 stocks on each side leave the server.
+export function scan(full: boolean): Scan {
+  ensureFresh();
+  if (state.dirty.size && Date.now() - state.analyzedAt > 3000) {
+    state.analyzedAt = Date.now();
+    catchUp([...state.dirty]);
+  }
+  const entries = INSTRUMENTS.flatMap((i) => state.entries.get(i.symbol) ?? []);
+  const lastCandle = entries.length ? Math.max(...entries.map((e) => e.candles.at(-1)!.t)) : null;
+  const every: Row[] = entries
+    // A stock with no candles from the latest session would rank on an old day's move.
+    .filter((e) => istDay(e.candles.at(-1)!.t) === istDay(lastCandle!))
+    .map(({ instrument: { symbol, sector, index }, analysis: a, session: s }) => ({
+      symbol, sector, index, ...s,
+      price: a.price, fromOpen: a.fromOpen, score: a.score, side: a.side, demand: a.demand, supply: a.supply, record: a.record,
+      sweep: a.sweeps.filter((w: Sweep) => w.t >= lastCandle! - 1800).at(-1)?.side ?? null,
+    }));
+  const stocks = every.filter((r) => !r.index);
+  const top = (["bull", "bear"] as const).flatMap((side) =>
+    stocks.filter((r) => r.side === side).sort((a, b) => b.score - a.score).slice(0, 3),
+  );
+  return {
+    rows: full ? every : [...every.filter((r) => r.index), ...top],
+    tops: top.map((r) => {
+      const d = detail(r.symbol, 5)!;
+      return { ...d, candles: d.candles.slice(-60) };
+    }),
+    locked: !full,
+    up: stocks.filter((r) => r.fromOpen > 0).length,
+    down: stocks.filter((r) => r.fromOpen < 0).length,
+    total: INSTRUMENTS.length,
+    loading: state.running && entries.length < INSTRUMENTS.length * 0.9,
+    error: state.error,
+    lastCandle,
+    open: marketOpen(Date.now()),
+    source: source(),
+  };
+}
+
+export type Detail = { symbol: string; candles: Candle[]; analysis: Analysis };
+
+export function detail(symbol: string, minutes: 5 | 15 | 60): Detail | null {
+  if (state.dirty.has(symbol)) catchUp([symbol]);
+  const entry = state.entries.get(symbol);
+  if (!entry) return null;
+  const candles = minutes === 5 ? entry.candles : resample(entry.candles, minutes * 60);
+  const analysis = minutes === 5 ? entry.analysis : analyze(candles, minutes * 60, Date.now() / 1000);
+  return { symbol, candles: candles.slice(-120), analysis };
+}

@@ -1,0 +1,46 @@
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { get } from "./db";
+import { getSettings } from "./settings";
+import { authClient } from "./supabase";
+
+export type User = {
+  id: number;
+  email: string;
+  name: string;
+  role: "user" | "admin";
+  blocked: number;
+  paid_until: number;
+  plus_until: number;
+  created_at: number;
+  // The answers from the welcome questions, as JSON. Null until they are finished.
+  onboarding: string | null;
+};
+
+// The signed-in person (Supabase Auth), with their OrderBlocks row. Blocked accounts count as signed out.
+export const currentUser = cache(async (): Promise<User | null> => {
+  const supabase = await authClient();
+  const { data } = await supabase.auth.getClaims();
+  const authId = data?.claims?.sub;
+  if (!authId) return null;
+  return (
+    (await get<User>(
+      `SELECT id, email, name, role, blocked, paid_until, plus_until, created_at, onboarding
+       FROM users WHERE auth_id = ? AND blocked = 0`,
+      authId,
+    )) ?? null
+  );
+});
+
+export async function requireUser(next = "/app") {
+  return (await currentUser()) ?? redirect(`/login?next=${next}`);
+}
+
+export async function requireAdmin() {
+  const user = await requireUser("/admin");
+  if (user.role !== "admin") redirect("/app");
+  return user;
+}
+
+export const hasFullAccess = async (user: User) =>
+  user.role === "admin" || user.paid_until > Date.now() || !(await getSettings()).paidOnly;
