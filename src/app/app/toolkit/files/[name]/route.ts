@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { currentUser } from "@/lib/auth";
+import { currentUser, isPaid } from "@/lib/auth";
 
 // The Trader Reset Kit files live outside public/, so only signed-in users can open or download them.
 const FILES: Record<string, string> = {
@@ -164,7 +164,9 @@ const obs=new MutationObserver(run);const watch=()=>{const v=document.getElement
 addEventListener('hashchange',()=>{n++;run()});all();watch()})()</script></body>`;
 
 export async function GET(request: Request, { params }: RouteContext<"/app/toolkit/files/[name]">) {
-  if (!(await currentUser())) return new Response("Sign in first", { status: 401 });
+  const user = await currentUser();
+  if (!user) return new Response("Sign in first", { status: 401 });
+  if (!isPaid(user)) return new Response("Choose a plan first", { status: 402 });
   const { name } = await params;
   const type = FILES[name];
   if (!type) return new Response("Not found", { status: 404 });

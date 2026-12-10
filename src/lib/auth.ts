@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { get } from "./db";
-import { getSettings } from "./settings";
 import { authClient } from "./supabase";
 
 export type User = {
@@ -42,5 +41,15 @@ export async function requireAdmin() {
   return user;
 }
 
-export const hasFullAccess = async (user: User) =>
-  user.role === "admin" || user.paid_until > Date.now() || !(await getSettings()).paidOnly;
+// The app is paid only: a plan (Starter, Pro or Pro + Telegram) that has not ended, or an admin.
+export const isPaid = (user: User) => user.role === "admin" || user.paid_until > Date.now() || user.plus_until > Date.now();
+export const hasFullAccess = async (user: User) => isPaid(user);
+
+// App pages: signed in, the welcome questions answered (they end on the plan), and a plan paid for.
+// Without one the person is sent to the billing page; welcome, checkout and account stay open.
+export async function requirePaid(next = "/app") {
+  const user = await requireUser(next);
+  if (user.onboarding === null) redirect("/app/welcome");
+  if (!isPaid(user)) redirect("/checkout");
+  return user;
+}

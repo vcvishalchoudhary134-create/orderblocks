@@ -1,4 +1,5 @@
 import type { Section } from "./site";
+import type { LinkHref } from "./links";
 
 export type Post = { slug: string; title: string; summary: string; topic: string; diagram?: boolean; sections: Section[] };
 
@@ -96,3 +97,81 @@ export const POSTS: Post[] = [
     ],
   },
 ];
+
+// The parts of each guide page around the text: the short version, questions and what to read next.
+export type PostMore = { takeaways: string[]; faq: [string, string][]; related: LinkHref[] };
+
+export const POST_MORE: Record<string, PostMore> = {
+  "what-is-an-order-block": {
+    takeaways: ["An order block is the last opposite candle before a strong move.", "Below price it is a demand zone; above price, a supply zone.", "It stops counting once a candle closes through its far side."],
+    faq: [
+      ["Is an order block the same as a support level?", "Similar idea, different drawing. Support is usually a line from past lows; an order block is a zone from one specific candle before a strong move."],
+      ["Do order blocks work on every timeframe?", "They can be drawn on any timeframe. OrderBlocks uses 5 and 15 minute candles for intraday reading."],
+      ["Does price always react at an order block?", "No. Price often goes straight through. A zone is a place to watch, not a promise."],
+    ],
+    related: ["/blog/how-to-read-the-chart", "/blog/the-first-return-to-a-zone", "/how-it-works", "/order-block-charts"],
+  },
+  "how-to-read-the-chart": {
+    takeaways: ["The labelled zones are the nearest ones below and above price.", "Fresh means untouched; tested means price has been back once.", "Dashed lines are old highs and lows where stop orders gather."],
+    faq: [
+      ["Why are some zones fainter?", "They are older zones that are still open but further from the current price."],
+      ["Why does a zone appear on 5 minutes but not 15?", "The move that made it was too small to count on the larger timeframe."],
+      ["What does \"0.8% away\" mean?", "How far the current price is from the near edge of its nearest zone. \"At zone\" means within 0.15%."],
+    ],
+    related: ["/blog/what-is-an-order-block", "/blog/what-liquidity-means", "/order-block-charts", "/scanner"],
+  },
+  "what-liquidity-means": {
+    takeaways: ["Liquidity is the pile of stop and entry orders near obvious highs and lows.", "Price often pokes past those levels, then turns once the orders are used up.", "Wait for the candle to close before reading a breakout."],
+    faq: [
+      ["What is a liquidity sweep?", "Price moves just past a level, triggers the orders there, and closes back inside. The level was taken but not kept."],
+      ["Is a sweep a signal to trade?", "No. It describes what price did. What you do with it is your decision."],
+      ["Where does OrderBlocks draw liquidity?", "As dashed lines at recent highs and lows that price has not crossed again."],
+    ],
+    related: ["/blog/how-to-read-the-chart", "/blog/the-first-return-to-a-zone", "/how-it-works", "/order-block-charts"],
+  },
+  "the-first-return-to-a-zone": {
+    takeaways: ["A zone is useful when price comes back to it, not while price is far away.", "Decide before the return what would prove your reading wrong.", "\"Only stocks at their zone\" lists the stocks that are there now."],
+    faq: [
+      ["Why does the first return matter more than later ones?", "Each return uses up some of whatever interest was at the zone. Many traders treat the first return as the cleanest."],
+      ["How close is \"at the zone\"?", "Inside the zone, or within 0.15% of its near edge."],
+      ["What if price goes straight through?", "Then the zone has failed. Once a candle closes through its far side, it is removed."],
+    ],
+    related: ["/blog/what-is-an-order-block", "/blog/a-daily-routine", "/scanner", "/strength-board"],
+  },
+  "read-the-market-first": {
+    takeaways: ["Count how many stocks are up and down before looking at any one stock.", "A stock moving with its sector usually has a shared reason.", "A stock moving alone often has its own news."],
+    faq: [
+      ["What counts as a broad day?", "When most F&O stocks move the same way and most sectors agree."],
+      ["Should I avoid stocks moving against the market?", "That is your decision. It helps to know you are going against the crowd when you choose one."],
+      ["Where do I see sectors?", "In the sector list next to the market map, with each sector's average move."],
+    ],
+    related: ["/market-map", "/blog/a-daily-routine", "/strength-board", "/scanner"],
+  },
+  "order-blocks-for-option-buyers": {
+    takeaways: ["Option value falls with time, even if the stock waits at the zone.", "Check the option's spread and volume before using it.", "Work out the loss if the stock closes through the zone, before you buy."],
+    faq: [
+      ["Does OrderBlocks show option chains?", "No. It reads the stock. Option prices come from your broker."],
+      ["Which strike should I pick?", "We cannot say. That is advice, and it depends on your own risk."],
+      ["Why can I lose money when the zone holds?", "Time decay and a wide spread can cost more than the stock's move gives back."],
+    ],
+    related: ["/blog/position-size-and-journal", "/blog/the-first-return-to-a-zone", "/strength-board", "/trading-journal"],
+  },
+  "a-daily-routine": {
+    takeaways: ["Wait for the first 15 minutes before reading the rankings.", "Go from market, to sector, to stock, and pick only two or three.", "Write the zone and the wrong-price down before the move."],
+    faq: [
+      ["How long does the routine take?", "About ten minutes after the open, and five after the close for the journal."],
+      ["Why not use the rankings at 9:15?", "The first candles are noisy and the order changes quickly. It settles after the first 15 to 30 minutes."],
+      ["What should I write in the journal?", "Entry, exit, stop, the setup name and how you felt. The why matters more than the number."],
+    ],
+    related: ["/blog/read-the-market-first", "/blog/position-size-and-journal", "/market-map", "/trading-journal"],
+  },
+  "position-size-and-journal": {
+    takeaways: ["Choose the loss first, then divide by the stop distance to get the quantity.", "If one lot is larger than that, the trade is too big for you.", "Name your setups so you can compare them after 30 trades."],
+    faq: [
+      ["How much should I risk per trade?", "We cannot tell you. Many traders keep it to a small, fixed share of their capital so a losing run does not end their trading."],
+      ["Does the journal work out position size?", "Yes. The risk calculator sizes a position from your stop and the most you are willing to lose."],
+      ["Why look at totals instead of single days?", "One day is mostly noise. A month of trades shows what is actually working."],
+    ],
+    related: ["/trading-journal", "/blog/a-daily-routine", "/blog/order-blocks-for-option-buyers", "/pricing"],
+  },
+};

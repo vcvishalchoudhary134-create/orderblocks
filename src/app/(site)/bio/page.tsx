@@ -3,7 +3,7 @@ import { SITE } from "@/content/site";
 
 export const metadata = { title: "Links | OrderBlocks" };
 
-const LINKS = [["Create free account", "/register"], ["What is an order block?", "/blog/what-is-an-order-block"], ["All guides", "/blog"], ["Pricing", "/#pricing"], ["About", "/about"]];
+const LINKS = [["Get started", "/register"], ["What is an order block?", "/blog/what-is-an-order-block"], ["All guides", "/blog"], ["Pricing", "/#pricing"], ["About", "/about"]];
 
 export default function Page() {
   return (

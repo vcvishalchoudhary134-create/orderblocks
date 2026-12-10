@@ -1,4 +1,5 @@
 import { STOCK_COUNT } from "./site";
+import type { LinkHref } from "./links";
 
 // One public page per product feature. Each targets the words Indian traders search for (Google Trends, India):
 // "order block" (rising), "intraday stocks", "supply demand zone", "stock scanner".
@@ -49,7 +50,7 @@ export const FEATURE_PAGES: Feature[] = [
       ["Check the zone", "Open the chart, see where the zone is and how far price is from it, then decide yourself."],
     ],
     faq: [
-      ["Is the order block scanner free?", "You can create a free account and use it. During the launch preview every feature is open; later, free accounts see the top 3 on each side."],
+      ["How much does the order block scanner cost?", "It starts with a 7-day Starter week, then Pro monthly or yearly. Every plan is a one-time payment and none renews by itself."],
       ["How often does the scanner update?", "About every 2 minutes while the NSE market is open. Prices can be delayed, so confirm them with your broker."],
       ["Does it give buy or sell signals?", "No. It ranks stocks and marks zones with fixed, published rules. It never tells you what to trade."],
       ["Which stocks does it cover?", `All ${STOCK_COUNT} stocks in the NSE F&O segment, plus NIFTY and BANKNIFTY for context.`],
@@ -148,8 +149,8 @@ export const FEATURE_PAGES: Feature[] = [
   {
     slug: "trading-journal",
     menu: "Trading journal",
-    seoTitle: "Free Trading Journal for Indian Traders, with P&L Calendar | OrderBlocks",
-    description: "A free trading journal for F&O traders in India: log trades, see net P&L after charges, a profit calendar, daily checklist, psychology notes, risk calculator and weekly review. Syncs across devices.",
+    seoTitle: "Trading Journal for Indian Traders, with P&L Calendar | OrderBlocks",
+    description: "A trading journal for F&O traders in India: log trades, see net P&L after charges, a profit calendar, daily checklist, psychology notes, risk calculator and weekly review. Syncs across devices.",
     eyebrow: "Trading journal",
     title: "Trading journal for Indian F&O traders",
     intro: "Log every trade, see your real P&L after charges, and review your habits each week. Your journal is saved to your account and syncs across your devices.",
@@ -170,7 +171,7 @@ export const FEATURE_PAGES: Feature[] = [
       ["Every weekend", "Review what to keep, what to fix and what to focus on next week."],
     ],
     faq: [
-      ["Is the trading journal free?", "Yes. It comes with every account, including the free one."],
+      ["Is the trading journal included?", "Yes. It comes with every plan, Starter included."],
       ["Is my journal private?", "Yes. It is saved to your account and only you can see it. We never share it."],
       ["Does it sync between phone and computer?", "Yes. Sign in on any device and your journal is there."],
       ["Does it connect to my broker?", "No. You enter trades yourself. We never ask for broker logins."],
@@ -179,3 +180,180 @@ export const FEATURE_PAGES: Feature[] = [
 ];
 
 export const featureBySlug = (slug: string) => FEATURE_PAGES.find((f) => f.slug === slug)!;
+
+// The longer sections of each feature page: who it is for, a worked example, the manual way compared,
+// what it does not do, more questions, and which pages to read next.
+export type FeatureMore = {
+  audience: [string, string][];
+  example: { title: string; note: string; steps: [string, string][] };
+  byHand: [task: string, manual: string, here: string][];
+  limits: string[];
+  faq: [string, string][];
+  related: LinkHref[];
+};
+
+export const FEATURE_MORE: Record<string, FeatureMore> = {
+  scanner: {
+    audience: [
+      ["Intraday F&O traders", "Who want the day's strongest stocks in front of them by 9:45, not after an hour of flicking through charts."],
+      ["Swing traders", "Who look for stocks pulling back to a zone formed during a strong move, on 15 minute candles."],
+      ["Option buyers", "Who want to start from a stock that is already moving cleanly before choosing a strike."],
+      ["Learners", "Who want to see order blocks and liquidity on real NSE charts every day, with the rules written down."],
+    ],
+    example: {
+      title: "A morning with the scanner",
+      note: "An illustration of the steps, not a record of a real trade or a recommendation.",
+      steps: [
+        ["9:45", "The market map shows 140 stocks up and 70 down, with banks and metals leading."],
+        ["9:50", "The bullish side of the strength board has two banks and a metal stock in its top five."],
+        ["9:55", "The first bank opens with a fresh demand zone 0.6% below price. Nothing to do yet."],
+        ["11:20", "With \"Only stocks at their zone\" ticked, the same bank appears: price is now inside its zone. What you do next is your decision."],
+      ],
+    },
+    byHand: [
+      ["Find today's strongest stocks", "Open 200+ charts one by one", "Ranked on one screen, updated about every 2 minutes"],
+      ["Mark the zone", "Draw boxes by hand, differently each time", "Drawn by the same written rule on every chart"],
+      ["Know when price is at a zone", "Keep checking charts all day", "One tick lists only stocks at their zone now"],
+      ["Check the market's direction", "Compare the index with a few heavyweights", "Breadth and sectors on the market map"],
+    ],
+    limits: [
+      "It does not tell you to buy or sell anything, and it never places orders.",
+      "Prices can be delayed. Always confirm the price with your broker before acting.",
+      "A strong stock today can reverse tomorrow; the ranking describes what has already happened.",
+      "Stocks outside the F&O segment can be opened from search as charts, but are not ranked.",
+    ],
+    faq: [
+      ["Do I need to install anything?", "No. It runs in any browser on a phone or a computer."],
+      ["Can I see stocks outside F&O?", "Yes. Search any NSE stock to open its chart with zones. Only F&O stocks are ranked."],
+    ],
+    related: ["/strength-board", "/market-map", "/order-block-charts", "/how-it-works", "/blog/a-daily-routine", "/blog/read-the-market-first"],
+  },
+  "order-block-charts": {
+    audience: [
+      ["Traders who use supply and demand", "And want the same zones drawn the same way on every stock, without drawing them by hand."],
+      ["Price action learners", "Who want to see order blocks, fresh and tested zones and liquidity sweeps on live charts."],
+      ["Anyone checking a level", "Who wants to know how far price is from the nearest zone before deciding anything."],
+    ],
+    example: {
+      title: "Reading one chart",
+      note: "An illustration of how to read the chart, not a signal.",
+      steps: [
+        ["The strong move", "A stock rises 2.5% in an hour and closes above the morning high."],
+        ["The zone", "The last red candle before that rise becomes the demand zone, shaded below price."],
+        ["The liquidity line", "The day's low, not yet crossed again, shows as a dashed line under the zone."],
+        ["The return", "In the afternoon price comes back into the zone. The chart marks it as tested once it leaves again."],
+      ],
+    },
+    byHand: [
+      ["Find the zone", "Scroll back and guess which candle started the move", "Found by a fixed rule on every chart"],
+      ["Know if it is still valid", "Remember whether price closed through it", "Removed automatically once a candle closes through"],
+      ["See liquidity", "Mark old highs and lows yourself", "Dashed lines at levels not yet taken out"],
+      ["Check another timeframe", "Redraw everything on 15 minutes", "Switch timeframe and the zones are recalculated"],
+    ],
+    limits: [
+      "Zones come from price candles only, not from exchange order books.",
+      "A zone is an area to watch, not a prediction that price will turn there.",
+      "Very new listings may have too little history for zones to form.",
+    ],
+    faq: [
+      ["Which timeframes are there?", "5 minute and 15 minute candles. The zones are worked out separately for each."],
+      ["Can I change how zones are drawn?", "No. Every chart uses the same published rule, so the zones are comparable between stocks."],
+    ],
+    related: ["/how-it-works", "/blog/what-is-an-order-block", "/blog/how-to-read-the-chart", "/blog/what-liquidity-means", "/scanner", "/strength-board"],
+  },
+  "strength-board": {
+    audience: [
+      ["Momentum traders", "Who only want to look at stocks that have moved cleanly in one direction today."],
+      ["Option buyers", "Who prefer a stock that is trending over one that is swinging up and down."],
+      ["Watchlist builders", "Who want a short list of names to follow for the rest of the session."],
+    ],
+    example: {
+      title: "How two stocks score",
+      note: "Made-up numbers to show the rule.",
+      steps: [
+        ["Stock A", "Up 3% from the open, with a normal day of 2%, and it has kept nearly all of the move. Score: high."],
+        ["Stock B", "Also up 3%, but it went up 5% first and gave back 2%. It kept less, so it scores lower."],
+        ["Stock C", "Up 1% after swinging 4% both ways. Choppy, so it does not make the board."],
+      ],
+    },
+    byHand: [
+      ["Find the strongest stocks", "Sort a watchlist by % change", "Ranked by move against a normal day, and how much was kept"],
+      ["Skip choppy stocks", "Open each chart to check", "Scored lower automatically"],
+      ["See where volume traded", "Add a volume profile to each chart", "Shown behind every stock on the board"],
+    ],
+    limits: [
+      "The score describes today's move so far. It does not predict the rest of the day.",
+      "Rankings jump around in the first 15 to 30 minutes, before the leaders settle.",
+      "A stock at the top of the board may already be far from any zone.",
+    ],
+    faq: [
+      ["Why not just sort by % change?", "% change ignores how volatile a stock normally is and how much of the move it gave back. The score accounts for both."],
+      ["How many stocks are ranked?", `All ${STOCK_COUNT} F&O stocks are scored; the top 20 on each side are shown.`],
+    ],
+    related: ["/scanner", "/market-map", "/how-it-works", "/blog/the-first-return-to-a-zone", "/blog/order-blocks-for-option-buyers", "/order-block-charts"],
+  },
+  "market-map": {
+    audience: [
+      ["Index and option traders", "Who want to know whether a NIFTY move is broad or carried by a few heavyweights."],
+      ["Sector rotation watchers", "Who follow which groups are leading and which are lagging during the day."],
+      ["Stock pickers", "Who want a stock that is moving with its sector and the market, not against them."],
+    ],
+    example: {
+      title: "Two kinds of day",
+      note: "Illustrations of how the map can look.",
+      steps: [
+        ["A broad day", "Most dots sit on one side and nearly every sector bar points the same way. Many stocks share the move."],
+        ["A narrow day", "NIFTY is up, but the dots pile up near zero and only one or two sectors are green. A few heavyweights carry the index."],
+        ["A stock alone", "One dot far away from its sector usually has its own news. Check before reading anything into it."],
+      ],
+    },
+    byHand: [
+      ["Check breadth", "Count gainers and losers on the exchange site", "Up against down, shown live"],
+      ["Compare sectors", "Open each sector index", "Every sector's average move side by side"],
+      ["Spot the outliers", "Not practical by hand", "Every stock's path since the open on one chart"],
+    ],
+    limits: [
+      "Sector moves are averages of the F&O stocks in that sector, not official sector indices.",
+      "Breadth only counts F&O stocks, not the whole exchange.",
+      "It shows what has happened since the open. It does not forecast the close.",
+    ],
+    faq: [
+      ["Is NIFTY on the map?", "Yes. NIFTY and BANKNIFTY are drawn for comparison next to the stocks."],
+      ["Are non-F&O stocks on the map?", "No. Breadth and sectors use F&O stocks only, so the picture stays comparable day to day."],
+    ],
+    related: ["/scanner", "/strength-board", "/blog/read-the-market-first", "/blog/a-daily-routine", "/how-it-works", "/order-block-charts"],
+  },
+  "trading-journal": {
+    audience: [
+      ["Traders who repeat mistakes", "And want to see, in numbers, which setups and habits are costing them money."],
+      ["Traders who use several devices", "And want one journal on the phone during the day and on the computer at night."],
+      ["Anyone building a routine", "With a checklist before the open and a review after the close."],
+    ],
+    example: {
+      title: "One trade, logged",
+      note: "Made-up numbers to show what is recorded.",
+      steps: [
+        ["Entry", "Bought 200 at 500 with a stop at 495, setup \"first return\", feeling: calm."],
+        ["Exit", "Sold at 510. Gross profit ₹2,000; the journal shows the net after charges."],
+        ["R-multiple", "Risked ₹5 a share to make ₹10: a 2R trade."],
+        ["Weekend review", "\"First return\" trades: 8 taken, 5 winners, net positive. Keep doing it."],
+      ],
+    },
+    byHand: [
+      ["Record trades", "A spreadsheet you stop updating", "A form built for F&O trades, on any device"],
+      ["See real P&L", "Work out charges yourself", "Net P&L after charges"],
+      ["Spot bad habits", "Rarely done", "Filters by setup and emotion, and a weekly review"],
+      ["Size a position", "Calculator and guesswork", "Risk calculator from stop-loss and loss limit"],
+    ],
+    limits: [
+      "It does not import trades from your broker; you enter them yourself.",
+      "Charges are estimates. Your broker's contract note is the final word.",
+      "It records your decisions. It does not grade them or suggest trades.",
+    ],
+    faq: [
+      ["Can other members see my trades?", "No. Your journal is visible only to you, and it is never shown on the site or in the Telegram group."],
+      ["What happens to my journal when my plan ends?", "It stays saved in your account and is there again when you renew."],
+    ],
+    related: ["/blog/position-size-and-journal", "/blog/a-daily-routine", "/scanner", "/pricing", "/strength-board", "/about"],
+  },
+};

@@ -3,13 +3,13 @@ import AppBar from "@/components/AppBar";
 import { PageTabs } from "@/components/Toolkit";
 import { GROWTH } from "@/lib/kit";
 import { POSTS } from "@/content/posts";
-import { requireUser } from "@/lib/auth";
+import { requirePaid } from "@/lib/auth";
 
 export const metadata = { title: "Guides | OrderBlocks" };
 
 // The same guides as /blog, inside the app, so members can read them without leaving the dashboard.
 export default async function Page() {
-  const user = await requireUser("/app/guides");
+  const user = await requirePaid("/app/guides");
   return (
     <>
       <AppBar user={user} />

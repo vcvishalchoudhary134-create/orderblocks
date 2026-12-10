@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
+import CookieConsent from "@/components/CookieConsent";
+import ErrorReporter from "@/components/ErrorReporter";
 import { siteUrl } from "@/content/site";
 import "./globals.css";
 
@@ -15,14 +17,14 @@ export const metadata: Metadata = {
   // "scanner" and "indicator" add little, and "supply demand zone" is the next related term.
   title: "OrderBlocks: Order Block Stocks Today for NSE F&O",
   description:
-    "Order block stocks for NSE F&O, updated through the day: supply and demand zones, liquidity sweeps and the strongest intraday movers. Free to start.",
+    "Order block stocks for NSE F&O, updated through the day: supply and demand zones, liquidity sweeps and the strongest intraday movers. Try it for 7 days.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Browser extensions add attributes to <html> before React loads; this only silences that tag.
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable} antialiased`}>
-      <body>{children}</body>
+      <body>{children}<ErrorReporter /><CookieConsent /></body>
     </html>
   );
 }

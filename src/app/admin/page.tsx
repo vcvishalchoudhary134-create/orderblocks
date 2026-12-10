@@ -1,9 +1,10 @@
-import { changeUser, decideFeedback, decidePayment, decideReview, saveSettings, saveTelegram } from "@/app/actions";
+import { changeUser, clearIssueList, decideFeedback, decidePayment, decideReview, saveSettings, saveTelegram } from "@/app/actions";
 import ActionForm from "@/components/ActionForm";
 import AppBar from "@/components/AppBar";
 import { requireAdmin, type User } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { date } from "@/lib/format";
+import { recentIssues } from "@/lib/issues";
 import { banner, getSettings, rupees } from "@/lib/settings";
 import { seenChats, telegramReady } from "@/lib/telegram";
 
@@ -42,6 +43,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
     `SELECT f.*, u.name, u.email FROM feedback f JOIN users u ON u.id = f.user_id
      ORDER BY f.ticket = 1 AND f.status = 'open' DESC, f.id DESC LIMIT ${LIMIT}`,
   );
+  const issues = await recentIssues();
   const reviews = await all<Review>("SELECT r.*, u.name FROM reviews r JOIN users u ON u.id = r.user_id ORDER BY r.approved, r.created_at DESC");
 
   return (
@@ -56,6 +58,27 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           <Stat name="Payments to check" value={stats.pending} />
           <Stat name="Approved in 30 days" value={rupees(stats.revenue)} />
         </dl>
+
+        <Block title={`Issues · last 7 days${issues.length ? ` (${issues.length})` : ""}`}>
+          {issues.length ? (
+            <>
+              <Table head={["Last seen", "Where", "Error", "Times", "From"]}>
+                {issues.map((i) => (
+                  <tr key={i.fingerprint} className="border-t border-line align-top">
+                    <td className="whitespace-nowrap py-2 pr-3">{date(i.last_at)} {new Date(i.last_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })}</td>
+                    <td className="py-2 pr-3 font-mono text-xs">{i.place || "-"}</td>
+                    <td className="py-2 pr-3"><span className="font-medium">{i.message}</span>{i.detail && <span className="mt-0.5 block break-all font-mono text-[11px] text-muted">{i.detail}</span>}</td>
+                    <td className="py-2 pr-3 font-mono">{i.count}</td>
+                    <td className="py-2"><span className={`rounded-full px-2 py-0.5 text-xs ${i.source === "server" ? "bg-bear/15 text-bear" : "bg-amber-400/15 text-amber-300"}`}>{i.source}</span></td>
+                  </tr>
+                ))}
+              </Table>
+              <form action={clearIssueList} className="mt-3"><button className="btn-quiet text-sm">Clear all</button></form>
+            </>
+          ) : (
+            <p className="text-sm text-muted">No errors in the last 7 days.</p>
+          )}
+        </Block>
 
         <Block title="Payments">
           {payments.length ? (
@@ -129,10 +152,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
             <label className="mt-5 block">Promotion banner text<input name="bannerText" maxLength={160} defaultValue={settings.bannerText} placeholder={banner({ ...settings, bannerText: "" })?.text ?? ""} className="field" /></label>
             <p className="mt-1 text-muted">Leave empty for the automatic message shown above. Type off to hide the banner.</p>
             <label className="mt-3 block">Banner link<input name="bannerLink" defaultValue={settings.bannerLink} placeholder="/register" className="field" /></label>
-            <label className="mt-4 flex items-start gap-2">
-              <input type="checkbox" name="paidOnly" defaultChecked={settings.paidOnly} className="mt-1 accent-accent" />
-              Limit free users to the top 3 stocks on each side
-            </label>
+            <p className="mt-4 text-muted">The app is paid only: new accounts choose a plan at the end of the welcome questions and pay before it opens.</p>
           </ActionForm>
         </Block>
 

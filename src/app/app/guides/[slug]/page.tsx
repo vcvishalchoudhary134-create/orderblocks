@@ -6,7 +6,7 @@ import { GROWTH } from "@/lib/kit";
 import Doc from "@/components/Doc";
 import ZoneDiagram from "@/components/ZoneDiagram";
 import { POSTS } from "@/content/posts";
-import { requireUser } from "@/lib/auth";
+import { requirePaid } from "@/lib/auth";
 
 export async function generateMetadata({ params }: PageProps<"/app/guides/[slug]">) {
   const { slug } = await params;
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/app/guides/[slug]
 
 export default async function Page({ params }: PageProps<"/app/guides/[slug]">) {
   const { slug } = await params;
-  const user = await requireUser(`/app/guides/${slug}`);
+  const user = await requirePaid(`/app/guides/${slug}`);
   const i = POSTS.findIndex((p) => p.slug === slug);
   if (i < 0) notFound();
   const post = POSTS[i];

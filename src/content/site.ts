@@ -1,4 +1,4 @@
-import { INSTRUMENTS } from "@/lib/universe";
+import { INSTRUMENTS, NON_FNO } from "@/lib/universe";
 
 // Business details come from .env. Until they are filled in, pages show the [brackets].
 export const SITE = {
@@ -15,7 +15,8 @@ export const SITE = {
 // The public address, used in search-engine files and link previews. Set SITE_URL in .env.
 export const siteUrl = (process.env.SITE_URL || "http://localhost:3210").replace(/\/$/, "");
 
-export const STOCK_COUNT = INSTRUMENTS.filter((i) => !i.index).length;
+// F&O stocks only: the Non-F&O extras are scanned but not counted.
+export const STOCK_COUNT = INSTRUMENTS.filter((i) => !i.index && i.sector !== NON_FNO).length;
 
 // Social pages from .env. A logo shows in the footer only once its link is filled in.
 export const SOCIAL = {

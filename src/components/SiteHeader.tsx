@@ -23,7 +23,8 @@ const MENUS: { label: string; wide?: boolean; items: Item[] }[] = [
     wide: true,
     items: [
       ...POSTS.map((p) => ({ label: p.title, href: `/blog/${p.slug}`, text: p.topic, icon: BOOK })),
-      { label: "All guides", href: "/blog", text: "Everything we have written", icon: "M4 5h16M4 12h16M4 19h10" },
+      { label: "All guides", href: "/blog", text: "Short lessons, one idea each", icon: "M4 5h16M4 12h16M4 19h10" },
+      { label: "Blog", href: "/articles", text: "Longer articles and deep dives", icon: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" },
     ],
   },
   {
@@ -37,7 +38,7 @@ const MENUS: { label: string; wide?: boolean; items: Item[] }[] = [
     ],
   },
 ];
-const LINKS = [["Pricing", "/pricing"], ["Scanner", "/scanner"], ["Guides", "/blog"]];
+const LINKS = [["Pricing", "/pricing"], ["Scanner", "/scanner"], ["Guides", "/blog"], ["Blog", "/articles"]];
 
 // The main pages, always visible in a second row so nobody has to open a menu to find them.
 const QUICK = [
@@ -49,6 +50,7 @@ const QUICK = [
   ["Trading journal", "/trading-journal"],
   ["What is an order block?", "/blog/what-is-an-order-block"],
   ["All guides", "/blog"],
+  ["Blog", "/articles"],
   ["Pricing", "/pricing"],
   ["Reviews", "/testimonials"],
   ["Updates", "/updates"],
@@ -57,7 +59,7 @@ const QUICK = [
 
 // Menus open on hover and on keyboard focus, so they need no JavaScript.
 // Signed in: a Dashboard button instead of "Log in" and "Sign up".
-export default function SiteHeader({ user }: { user: { name: string } | null }) {
+export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-black/40 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1560px] items-center gap-8 px-4">
@@ -91,11 +93,8 @@ export default function SiteHeader({ user }: { user: { name: string } | null }) 
           ))}
         </nav>
         <span className="ml-auto flex items-center gap-4">
-          {user ? (
-            <Link href="/app/home" className="btn inline-flex items-center gap-2 px-4 py-2 text-sm">
-              <span aria-hidden className="grid size-5 place-items-center rounded-full bg-black/80 text-[11px] font-bold text-accent">{user.name.trim()[0]?.toUpperCase() ?? "•"}</span>
-              Dashboard
-            </Link>
+          {signedIn ? (
+            <Link href="/app/home" className="btn px-5 py-2 text-sm">Dashboard</Link>
           ) : (
             <>
               <Link href="/login" className="btn-ghost hidden px-5 py-2 text-sm sm:inline-flex">Log in</Link>
@@ -114,7 +113,7 @@ export default function SiteHeader({ user }: { user: { name: string } | null }) 
                 </div>
               ))}
               <div className="border-t border-line pt-2">
-                {[...LINKS, ...(user ? [["Dashboard", "/app/home"]] : [["Sign in", "/login"]])].map(([label, href]) => <Link key={href} href={href} className="block rounded-md px-2 py-2 hover:bg-line/50">{label}</Link>)}
+                {[...LINKS, ...(signedIn ? [["Dashboard", "/app/home"]] : [["Sign in", "/login"]])].map(([label, href]) => <Link key={href} href={href} className="block rounded-md px-2 py-2 hover:bg-line/50">{label}</Link>)}
               </div>
             </nav>
           </details>

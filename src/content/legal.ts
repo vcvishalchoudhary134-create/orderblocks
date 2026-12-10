@@ -40,7 +40,7 @@ export const PRIVACY: Doc = {
     ["What we store", "Your name, email address and an encoded form of your password that we cannot read. If you buy a plan, we also store the amount and your UPI reference number. If you write a review, we store its text.", "Our server may keep standard technical logs, such as your IP address and the pages requested."],
     ["Why we store it", "To sign you in, check payments, start your plan and keep the site working."],
     ["Your trading journal", "Journal entries, checklists and toolkit data are saved in your browser and copied to your account, so they sync across your devices. Only you can see them. Ask us and we will delete them."],
-    ["Cookies", "We set only the cookies that keep you signed in. There are no advertising or analytics cookies."],
+    ["Cookies", "Cookies that keep you signed in and remember your cookie choice are always on. Analytics and advertising cookies are optional and set only if you allow them; we do not use any yet. See the cookie policy."],
     ["Sharing", "We do not sell personal data. Our hosting and database provider (Supabase) stores it for us so the site can run, and sends the sign-up and password emails."],
     ["Your rights", "You can ask what we hold about you, and ask us to correct or delete it. We may have to keep payment records for tax law."],
     ["Grievance officer", `${grievanceOfficer}, ${email}.`],

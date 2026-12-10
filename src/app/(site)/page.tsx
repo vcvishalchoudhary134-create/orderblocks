@@ -5,7 +5,7 @@ import { TradingDay } from "@/components/MoreSections";
 import ZoneDiagram from "@/components/ZoneDiagram";
 import { SITE, SOCIAL, STOCK_COUNT, siteUrl } from "@/content/site";
 import { all } from "@/lib/db";
-import { getSettings } from "@/lib/settings";
+import { getSettings, rupees } from "@/lib/settings";
 import PricingSection from "@/components/PricingSection";
 import { Check, Cross, Phone } from "@/components/Phone";
 
@@ -87,7 +87,7 @@ async function structuredData() {
       applicationCategory: "FinanceApplication", operatingSystem: "Web",
       description: `Scans ${STOCK_COUNT} NSE F&O stocks for order block zones and liquidity sweeps. Analysis only, not investment advice.`,
       offers: [
-        { "@type": "Offer", name: "Free", price: 0, priceCurrency: "INR" },
+        { "@type": "Offer", name: "Starter, 7 days", price: settings.trial, priceCurrency: "INR" },
         { "@type": "Offer", name: "Pro monthly", price: settings.monthly, priceCurrency: "INR" },
         { "@type": "Offer", name: "Pro yearly", price: settings.yearly, priceCurrency: "INR" },
       ] },
@@ -102,6 +102,7 @@ export default async function Home() {
   );
 
   const schema = await structuredData();
+  const { trial } = await getSettings();
   return (
     <div className="overflow-x-clip">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
@@ -138,7 +139,7 @@ export default async function Home() {
             </p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               <Link href="/register" className="btn group inline-flex items-center justify-center gap-2 py-3.5 text-lg shadow-[0_10px_40px_-12px_var(--accent)]">
-                Start free
+                Get started
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className="transition-transform group-hover:translate-x-1"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </Link>
               <a href="#how" className="btn-ghost inline-flex items-center justify-center gap-2 py-3.5 text-lg">
@@ -147,7 +148,7 @@ export default async function Home() {
               </a>
             </div>
             <dl className="mt-8 flex justify-center gap-10 md:justify-start">
-              {[[String(STOCK_COUNT), "F&O stocks"], ["2 min", "refresh"], ["₹0", "no card needed"]].map(([v, l]) => (
+              {[[String(STOCK_COUNT), "F&O stocks"], ["2 min", "refresh"], [rupees(trial), "7-day Starter"]].map(([v, l]) => (
                 <div key={l} className="flex flex-col-reverse">
                   <dt className="mt-1 text-xs text-muted">{l}</dt>
                   <dd className="font-serif text-2xl font-semibold text-ink md:text-3xl">{v}</dd>

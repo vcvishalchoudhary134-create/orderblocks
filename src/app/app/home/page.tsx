@@ -1,14 +1,12 @@
-import { redirect } from "next/navigation";
 import AppBar from "@/components/AppBar";
 import Home from "@/components/Home";
 import { POSTS } from "@/content/posts";
-import { hasFullAccess, requireUser } from "@/lib/auth";
+import { hasFullAccess, requirePaid } from "@/lib/auth";
 
 export const metadata = { title: "Home | OrderBlocks" };
 
 export default async function Page() {
-  const user = await requireUser("/app/home");
-  if (user.onboarding === null) redirect("/app/welcome");
+  const user = await requirePaid("/app/home");
   return (
     <>
       <AppBar user={user} />

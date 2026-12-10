@@ -1,3 +1,5 @@
+import { ARTICLES } from "@/content/articles";
+import { stockArticles } from "@/content/stock-articles";
 import { FEATURE_PAGES } from "@/content/features";
 import { POSTS } from "@/content/posts";
 import { SITE, STOCK_COUNT, siteUrl } from "@/content/site";
@@ -15,6 +17,13 @@ ${FEATURE_PAGES.map((f) => `- [${f.menu}](${siteUrl}/${f.slug}): ${f.description
 
 ## Guides
 ${POSTS.map((p) => `- [${p.title}](${siteUrl}/blog/${p.slug})`).join("\n")}
+
+## Blog
+${ARTICLES.map((a) => `- [${a.title}](${siteUrl}/articles/${a.slug}): ${a.description}`).join("\n")}
+
+## Stock pages
+One page per scanned stock: how its zones are drawn and how to read it with its sector. RSS feed of all articles: ${siteUrl}/feed.xml
+${stockArticles().map((a) => `- [${a.title.split(":")[0]}](${siteUrl}/articles/${a.slug})`).join("\n")}
 
 ## Company
 - [About](${siteUrl}/about)

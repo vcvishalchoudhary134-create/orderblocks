@@ -5,6 +5,7 @@ import ActionForm from "@/components/ActionForm";
 import AuthShell from "@/components/AuthShell";
 import GoogleButton from "@/components/GoogleButton";
 import { currentUser } from "@/lib/auth";
+import { getSettings, rupees } from "@/lib/settings";
 import { googleEnabled } from "@/lib/supabase";
 import { STOCK_COUNT } from "@/content/site";
 import PasswordInput from "@/components/PasswordInput";
@@ -16,7 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/register">) {
   const next = String((await searchParams).next ?? "/app/home");
   return (
     <AuthShell
-      kicker="Free account" title={`From ${STOCK_COUNT} charts to`} accent="a few." heading="Create account" sub="Free to start. No card needed."
+      kicker="Get started" title={`From ${STOCK_COUNT} charts to`} accent="a few." heading="Create account" sub={`Plans from ${rupees((await getSettings()).trial)} for 7 days. Nothing renews by itself.`}
       lead="OrderBlocks scans the F&O list for order block zones and liquidity sweeps, so you only open the charts that matter."
     >
       {(await googleEnabled()) && <GoogleButton next={next} />}

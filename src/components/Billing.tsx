@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { confirmRazorpay, startRazorpay, submitPayment, type Message } from "@/app/actions";
 import type { Plan } from "@/lib/settings";
 import ActionForm from "./ActionForm";
@@ -36,7 +36,7 @@ const Icon = ({ d }: { d: string }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>
 );
 
-// Four plans in the style of a billing page: Free, a one-time Starter week, Pro (the main plan) and Pro + Telegram,
+// Three paid plans in the style of a billing page: a one-time Starter week, Pro (the main plan) and Pro + Telegram,
 // with a monthly/yearly switch. With Razorpay keys set, Pay opens Razorpay Checkout (UPI, cards, netbanking) and the plan
 // starts as soon as the payment is confirmed. Without them, payment is manual: UPI plus a reference an admin checks.
 // On the public pricing section `link` is set: the buttons lead there (sign up, or the billing page) instead of paying.
@@ -49,7 +49,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
   trialUsed: boolean;
   wanted?: string;
   payLinks: Record<string, string>;
-  features: { free: string[]; trial: string[]; pro: string[]; plus: string[] };
+  features: { trial: string[]; pro: string[]; plus: string[] };
   link?: string;
 }) {
   const by = (id: string) => plans.find((p) => p.id === id)!;
@@ -93,6 +93,19 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
     rzp.on("payment.failed", (e) => setResult({ ok: false, text: e.error?.description ?? "The payment failed. No money was taken." }));
     rzp.open();
   };
+  // Coming from the welcome questions with a plan chosen: open its payment straight away, once.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || link || !razorpay || current !== "free" || !wanted) return;
+    const plan = plans.find((p) => p.id === wanted);
+    if (!plan || (plan.id === "trial" && trialUsed)) return;
+    const id = setTimeout(() => {
+      opened.current = true;
+      void checkout(plan);
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on arrival
+  }, []);
   const choose = (p: Plan) => {
     setChosen(p);
     requestAnimationFrame(() => document.getElementById("pay-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -150,7 +163,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
         <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{link ? "Plans" : "Select your plan"}</h2>
         <div className="flex flex-wrap items-center gap-3">
           {!link && <span className="text-xs text-muted">
-            Current plan: <b className={`uppercase ${current === "free" ? "text-ink" : "text-accent"}`}>{current === "plus" ? "Pro + Telegram" : current}</b>
+            Current plan: <b className={`uppercase ${current === "free" ? "text-ink" : "text-accent"}`}>{current === "plus" ? "Pro + Telegram" : current === "free" ? "No plan yet" : current}</b>
             {until && <span className="ml-1">until {until}</span>}
           </span>}
           <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-xs">
@@ -172,14 +185,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
         </p>
       )}
 
-      <div className="grid gap-4 pt-2 sm:grid-cols-2 xl:grid-cols-4">
-        {card({
-          key: "free", title: "Free", sub: "Try the scanner at no cost", icon: "M13 2L4 14h7l-1 8 9-12h-7z", tone: "bg-white/[0.07]",
-          price: "₹0", per: yearly ? "/year" : "/month", list: features.free, active: !link && current === "free",
-          button: link
-            ? <Link href={link} className="block w-full rounded-xl bg-white/[0.06] py-2.5 text-center text-xs font-bold text-ink transition hover:bg-white/10">Start free →</Link>
-            : <button disabled className="w-full rounded-xl bg-white/[0.06] py-2.5 text-xs font-bold text-muted">{current === "free" ? "Active" : "Included"}</button>,
-        })}
+      <div className="grid gap-4 pt-2 sm:grid-cols-2 xl:grid-cols-3">
         {card({
           key: "trial", title: "Starter", sub: "Every Pro feature for a week", icon: "M12 8v4l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z", tone: "bg-sky-400/15 text-sky-300",
           price: inr(by("trial").amount), per: "/7 days", perDay: perDay(by("trial")), list: features.trial, badge: "Try it", active: false,

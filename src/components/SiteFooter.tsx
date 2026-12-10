@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { SITE, SOCIAL } from "@/content/site";
+import CookieSettingsLink from "./CookieSettingsLink";
 import Logo from "./Logo";
 
 const COLUMNS = [
   ["Product", [["Live scanner", "/scanner"], ["Order block charts", "/order-block-charts"], ["Strength board", "/strength-board"], ["Market map", "/market-map"], ["Pricing", "/pricing"], ["Trading journal", "/trading-journal"]]],
-  ["Learn", [["All guides", "/blog"], ["What is an order block?", "/blog/what-is-an-order-block"], ["How a zone is found", "/how-it-works"], ["Updates", "/updates"]]],
+  ["Learn", [["All guides", "/blog"], ["Blog", "/articles"], ["What is an order block?", "/blog/what-is-an-order-block"], ["How a zone is found", "/how-it-works"], ["Updates", "/updates"]]],
   ["Company", [["About", "/about"], ["Contact", "/contact"], ["Reviews", "/testimonials"], ["Sign in", "/login"], ["Create account", "/register"]]],
-  ["Legal", [["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds", "/refund-policy"], ["Disclaimer", "/disclaimer"], ["Disclosures", "/disclosures"]]],
+  ["Legal", [["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds", "/refund-policy"], ["Disclaimer", "/disclaimer"], ["Disclosures", "/disclosures"], ["Cookie policy", "/cookie-policy"]]],
 ] as const;
 
 // Simple outline logos, drawn in a 24px box.
@@ -77,6 +78,7 @@ export default function SiteFooter() {
                   <Link href={href} className="text-ink/70 transition-colors hover:text-ink">{label}</Link>
                 </li>
               ))}
+              {title === "Legal" && <li><CookieSettingsLink className="text-ink/70 transition-colors hover:text-ink" /></li>}
             </ul>
           </nav>
         ))}

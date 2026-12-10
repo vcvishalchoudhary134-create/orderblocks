@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
-import { requireAdmin, requireUser } from "@/lib/auth";
+import { isPaid, requireAdmin, requireUser } from "@/lib/auth";
 import { get, run, transaction } from "@/lib/db";
 import { checkPassword } from "@/lib/password";
 import { activateOrder, extend } from "@/lib/payments";
@@ -66,7 +66,7 @@ async function moveOldAccount(email: string, password: string) {
 }
 
 // "Continue with Google": Supabase sends the person to Google, then back to /auth/callback, which signs them in.
-// A new email gets a free account (the link_auth_user trigger); an existing email signs in to that account.
+// A new email gets an account (the link_auth_user trigger); an existing email signs in to that account.
 export async function googleLogin(form: FormData) {
   const next = nextPath(form);
   const { data, error } = await (await authClient()).auth.signInWithOAuth({
@@ -319,10 +319,24 @@ export type Answers = {
   goals: string[];
   watch: string[];
   alerts: string[];
-  plan: "free" | "monthly" | "yearly";
+  plan: "trial" | "monthly" | "yearly";
 };
 
-// The welcome questions. Saves the answers and the chosen stocks, then opens the scanner or checkout.
+// Progress through the welcome questions, saved as they are answered so a refresh (or another device)
+// opens the same step with the same answers. Removed once the questions are finished.
+export async function saveOnboardingDraft(draft: { step: number; answers: Answers }) {
+  const user = await requireUser("/app/welcome");
+  const value = JSON.stringify({ step: Math.max(0, Math.min(20, Math.floor(Number(draft?.step) || 0))), answers: draft?.answers ?? {} });
+  if (value.length > 20_000) return;
+  await run(
+    `INSERT INTO user_store (user_id, key, value, updated_at) VALUES (?, 'onboarding-draft', ?, ?)
+     ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    user.id, value, Date.now(),
+  );
+}
+
+// The welcome questions. Saves the answers and the chosen stocks, then opens checkout for the chosen plan:
+// the app opens only once a plan is paid (requirePaid).
 export async function finishOnboarding(answers: Answers) {
   const user = await requireUser("/app/welcome");
   const { INSTRUMENTS } = await import("@/lib/universe");
@@ -334,11 +348,20 @@ export async function finishOnboarding(answers: Answers) {
     goals: list(answers.goals),
     watch: list(answers.watch, 30).filter((s) => INSTRUMENTS.some((i) => i.symbol === s)),
     alerts: list(answers.alerts),
-    plan: ["monthly", "yearly"].includes(answers.plan) ? answers.plan : "free",
+    plan: ["trial", "monthly", "yearly"].includes(answers.plan) ? answers.plan : "monthly",
   };
   await transaction(async (db) => {
     await db.run("UPDATE users SET onboarding = ? WHERE id = ?", JSON.stringify(clean), user.id);
     for (const symbol of clean.watch) await db.run("INSERT INTO watchlist (user_id, symbol) VALUES (?, ?) ON CONFLICT DO NOTHING", user.id, symbol);
+    await db.run("DELETE FROM user_store WHERE user_id = ? AND key = 'onboarding-draft'", user.id);
   });
-  redirect(clean.plan === "free" ? "/app/home" : `/checkout?plan=${clean.plan}`);
+  redirect(isPaid(user) ? "/app/home" : `/checkout?plan=${clean.plan}`);
+}
+
+// Admin: empties the issues list (it also clears itself after 7 days).
+export async function clearIssueList() {
+  await requireAdmin();
+  const { clearIssues } = await import("@/lib/issues");
+  await clearIssues();
+  revalidatePath("/admin");
 }

@@ -17,13 +17,13 @@ export default async function PricingSection({ title = "h2" }: { title?: "h1" | 
           <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-accent">Pricing</p>
           <Title className={`${heading} mt-3 text-center text-4xl md:text-6xl`}>Simple pricing</Title>
           <p className="mt-4 text-center text-lg text-ink/70">
-            {settings.paidOnly ? "Free accounts see the top 3 on each side. Premium shows everything." : "Every account has full access for now."}
+            Every plan opens every feature. Nothing renews by itself.
           </p>
           {/* The same plans as the billing page inside the app; here the buttons lead to sign-up or checkout. */}
           <div className="mt-12 text-left">
             <Billing
               plans={allPlans(settings)} upi={settings.upi} razorpay={razorpayReady()} current="free" until="" trialUsed={false}
-              payLinks={{}} features={planFeatures(settings)} link={user ? "/checkout" : "/register?next=/checkout"}
+              payLinks={{}} features={planFeatures()} link={user ? "/checkout" : "/register?next=/checkout"}
             />
           </div>
           <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-ink/70">

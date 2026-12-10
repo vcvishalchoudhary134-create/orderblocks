@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { finishOnboarding, logout, type Answers } from "@/app/actions";
+import { finishOnboarding, logout, saveOnboardingDraft, type Answers } from "@/app/actions";
 import type { Row, Scan } from "@/lib/feed";
 import { percent } from "@/lib/format";
 import { LogoMark } from "./LogoMark";
@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   { section: "Your desk", title: "What do you want from OrderBlocks?", hint: "Pick all that apply. You can use everything either way." },
   { section: "Your desk", title: "Pick stocks to watch", hint: "They sit at the top of your scanner, and you get an alert when one reaches its zone." },
   { section: "Alerts", title: "How should we tell you?", hint: "Pick all that apply. You can change this later." },
-  { section: "Plan", title: "Choose how to start", hint: "Every plan is paid by UPI and never renews by itself." },
+  { section: "Plan", title: "Choose your plan", hint: "OrderBlocks opens once a plan is paid. UPI, card or netbanking; nothing renews by itself." },
 ];
 const SECTIONS = [...new Set(STEPS.map((s) => s.section))];
 
@@ -45,13 +45,30 @@ const POPULAR = ["RELIANCE", "HDFCBANK", "ICICIBANK", "SBIN", "INFY", "TCS", "BA
 const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-export default function Onboarding({ name, plans, symbols }: { name: string; plans: Plan[]; symbols: string[] }) {
-  const [step, setStep] = useState(0);
+export default function Onboarding({ name, plans, symbols, draft }: {
+  name: string;
+  plans: Plan[];
+  symbols: string[];
+  // Saved progress, so a refresh opens the same step with the same answers.
+  draft: { step: number; answers: Answers } | null;
+}) {
+  const fresh: Answers = { experience: "", markets: [], style: "", goals: [], watch: [], alerts: ["page"], plan: plans.some((p) => p.id === "trial") ? "trial" : "monthly" };
+  const [step, setStep] = useState(() => Math.min(draft?.step ?? 0, STEPS.length - 1));
   const [direction, setDirection] = useState(1);
-  const [answers, setAnswers] = useState<Answers>({ experience: "", markets: [], style: "", goals: [], watch: [], alerts: ["page"], plan: "yearly" });
+  const [answers, setAnswers] = useState<Answers>(() => {
+    const restored = { ...fresh, ...draft?.answers };
+    // A plan that can no longer be picked (Starter already used) falls back to the default.
+    return plans.some((p) => p.id === restored.plan) ? restored : { ...restored, plan: fresh.plan };
+  });
   const [scan, setScan] = useState<Scan | null>(null);
   const [saving, start] = useTransition();
   const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));
+
+  // Save progress shortly after each change.
+  useEffect(() => {
+    const id = setTimeout(() => void saveOnboardingDraft({ step, answers }).catch(() => {}), 400);
+    return () => clearTimeout(id);
+  }, [step, answers]);
 
   // Live numbers for the side panel.
   useEffect(() => {
@@ -179,12 +196,7 @@ export default function Onboarding({ name, plans, symbols }: { name: string; pla
                 onClick={next} disabled={missing || saving}
                 className={`w-full cursor-pointer rounded-full py-3.5 text-base font-semibold transition ${missing || saving ? "bg-line text-muted" : "bg-accent text-page hover:brightness-110"}`}
               >
-                {saving ? "Saving…" : step === last ? (answers.plan === "free" ? "Start with the free plan" : "Continue to payment") : step === 4 && !answers.watch.length ? "Skip for now" : "Continue"}
-              </button>
-            )}
-            {step === last && answers.plan !== "free" && (
-              <button onClick={() => start(() => finishOnboarding({ ...answers, plan: "free" }))} className="cursor-pointer text-sm font-semibold text-muted hover:text-ink">
-                Continue with free for now
+                {saving ? "Saving…" : step === last ? "Continue to payment" : step === 4 && !answers.watch.length ? "Skip for now" : "Continue"}
               </button>
             )}
           </div>
@@ -294,7 +306,7 @@ function StockPicker({ symbols, values, suggestions, onChange }: { symbols: stri
 }
 
 function Plans({ plans, value, onPick }: { plans: Plan[]; value: string; onPick: (id: string) => void }) {
-  const options = [{ id: "free", name: "Free", amount: 0, days: 0 }, ...plans];
+  const options = plans;
   const monthly = plans.find((p) => p.id === "monthly");
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-2.5 sm:grid-cols-3">
@@ -308,9 +320,9 @@ function Plans({ plans, value, onPick }: { plans: Plan[]; value: string; onPick:
           >
             {saving > 0 && <span className="absolute -top-2.5 right-3 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-page">Save {saving}%</span>}
             <span className="font-semibold">{p.name}</span>
-            <span className="mt-1 text-3xl font-bold">{p.amount ? rupees(p.amount) : "₹0"}</span>
-            <span className="text-xs text-muted">{p.days ? `for ${p.days} days, about ${rupees(Math.round(p.amount / p.days))}/day` : "forever"}</span>
-            <span className="mt-3 text-sm text-ink/80">{p.amount ? "Every F&O stock, every zone, live alerts and the Telegram group" : "Top 3 stocks on each side, zones and the journal"}</span>
+            <span className="mt-1 text-3xl font-bold">{rupees(p.amount)}</span>
+            <span className="text-xs text-muted">for {p.days} days, about {rupees(Math.round(p.amount / p.days))}/day</span>
+            <span className="mt-3 text-sm text-ink/80">{p.id === "trial" ? "Every feature for a week. Once per account, ends by itself." : "Every F&O stock and zone, the market map and the journal"}</span>
           </button>
         );
       })}

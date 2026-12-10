@@ -28,8 +28,26 @@ const numbered = (query: string) => {
   return query.replace(/\?/g, () => `$${++n}`);
 };
 
-const make = (sql: Sql | postgres.TransactionSql) => {
-  const exec = (query: string, args: Value[]) => sql.unsafe(numbered(query), args as never[]);
+// Through Supabase's transaction pooler, postgres.js can now and then learn the wrong parameter types for a query
+// and keep them for the whole pool ("serializers[i] is not a function"). Starting a fresh pool clears that.
+const staleTypes = (e: unknown) => e instanceof TypeError && /serializers/.test(e.message);
+function resetPool() {
+  const old = store.pg;
+  store.pg = undefined;
+  void old?.end({ timeout: 5 }).catch(() => {});
+}
+
+const make = (sql: Sql | postgres.TransactionSql, pooled = false) => {
+  const exec = async (query: string, args: Value[]) => {
+    try {
+      return await sql.unsafe(numbered(query), args as never[]);
+    } catch (e) {
+      // Inside a transaction the query cannot be repeated on its own; there the error is passed on.
+      if (!pooled || !staleTypes(e)) throw e;
+      resetPool();
+      return connect().unsafe(numbered(query), args as never[]);
+    }
+  };
   // Rows are plain objects, so React can pass them to client components.
   const all = async <T>(query: string, ...args: Value[]) => [...(await exec(query, args))].map((r) => ({ ...r })) as T[];
   return {
@@ -43,7 +61,7 @@ const make = (sql: Sql | postgres.TransactionSql) => {
   };
 };
 
-const root = () => make(connect());
+const root = () => make(connect(), true);
 export const all = <T>(query: string, ...args: Value[]) => root().all<T>(query, ...args);
 export const get = <T>(query: string, ...args: Value[]) => root().get<T>(query, ...args);
 export const run = (query: string, ...args: Value[]) => root().run(query, ...args);

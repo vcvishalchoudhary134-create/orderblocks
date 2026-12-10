@@ -1,9 +1,20 @@
 import Link from "next/link";
-import MoreSections from "@/components/MoreSections";
+import { Cards, PageEnd } from "@/components/PageParts";
 import { SITE } from "@/content/site";
 import { all } from "@/lib/db";
 
-export const metadata = { title: "Reviews | OrderBlocks" };
+export const metadata = {
+  title: "Reviews | OrderBlocks",
+  description: `What paying users say about ${SITE.name}, the NSE F&O order block scanner. Published as written; we never pay for reviews.`,
+  alternates: { canonical: "/testimonials" },
+};
+
+const FAQ = [
+  ["Who can write a review?", "Anyone with an account, from the account page in the app."],
+  ["Are reviews edited?", "No. They are published as written, or not at all. We only hold back spam, abuse and anything that reads as a stock tip."],
+  ["Do you pay for reviews?", "No. Nobody is paid or given a discount for a review."],
+  ["Do reviews show trading results?", "We do not publish profit claims. Results depend on the trader, not on a tool."],
+] as const;
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
@@ -27,7 +38,13 @@ export default async function Page() {
         </p>
       )}
     </div>
-    <MoreSections />
+    <Cards title="How reviews work" columns={3} items={[
+      ["Signed-in users only", "Every review comes from a real account, written from inside the app."],
+      ["Published as written", "No edits, no cherry-picked quotes."],
+      ["No profit claims", "Reviews about returns are not published; a tool cannot promise results."],
+    ]} tone="panel" />
+    <div className="pt-16" />
+    <PageEnd path="/testimonials" name="Reviews" faq={FAQ} related={["/scanner", "/pricing", "/about", "/trading-journal", "/updates", "/contact"]} />
     </>
   );
 }

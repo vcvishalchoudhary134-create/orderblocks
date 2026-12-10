@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: PageProps<"/login">) {
           <PasswordInput name="password" required autoComplete="current-password" />
         </label>
       </ActionForm>
-      <p className="mt-4 text-center text-sm text-muted">New here? <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-accent hover:underline">Create a free account</Link></p>
+      <p className="mt-4 text-center text-sm text-muted">New here? <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-accent hover:underline">Create an account</Link></p>
     </AuthShell>
   );
 }

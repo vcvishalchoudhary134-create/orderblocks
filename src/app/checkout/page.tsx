@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
   const payLinks = Object.fromEntries(plans.map((p) => [
     p.id, `upi://pay?${new URLSearchParams({ pa: settings.upi, pn: SITE.name, am: String(p.amount), cu: "INR" })}`,
   ]));
-  const features = planFeatures(settings);
+  const features = planFeatures();
   const until = current === "plus" ? date(user.plus_until) : current === "pro" ? date(user.paid_until) : "";
 
   return (
@@ -43,7 +43,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
       <div className="pb-20 md:pb-0 md:pl-[64px]">
         <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-52">
           <h1 className="font-display text-lg font-bold">Plans &amp; Billing</h1>
-          <span className="text-sm text-muted">Choose a plan, pay by UPI, and see your payments.</span>
+          <span className="text-sm text-muted">{current === "free" && user.role !== "admin" ? "Choose a plan to open OrderBlocks. It starts as soon as the payment goes through." : "Choose a plan and see your payments."}</span>
         </header>
         <main className="mx-auto max-w-6xl space-y-8 p-4 md:py-8">
           <Billing

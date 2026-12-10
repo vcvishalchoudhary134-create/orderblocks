@@ -54,7 +54,6 @@ export const yearlySaving = (s: Settings) => Math.round((1 - s.yearly / ((s.mont
 export function banner(s: Settings) {
   if (s.bannerText === "off") return null;
   if (s.bannerText) return { text: s.bannerText, link: s.bannerLink || "/register" };
-  if (!s.paidOnly) return { text: "Launch preview: every feature is free while we are new.", link: "/register" };
   const saving = yearlySaving(s);
   return saving > 0 ? { text: `Save ${saving}% with the yearly plan.`, link: "/pricing" } : null;
 }
