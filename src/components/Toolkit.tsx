@@ -77,7 +77,7 @@ export function PageTabs({ title, heading = true, lead, tabs, active, onOpen, hr
   downloads?: boolean;
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-52">
+    <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-72">
       {heading ? <h1 className="font-display text-lg font-bold">{title}</h1> : <p className="font-display text-lg font-bold">{title}</p>}
       <div role="tablist" aria-label={title} className="flex max-w-full overflow-x-auto rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-sm">
         {lead && (

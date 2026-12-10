@@ -1,4 +1,5 @@
 import { run, transaction } from "./db";
+import { track } from "./events";
 import { capturePayment, fetchPayment } from "./razorpay";
 import { allPlans, getSettings } from "./settings";
 
@@ -19,14 +20,18 @@ export async function activateOrder(orderId: string, paymentId: string) {
   if (payment.status !== "captured") return false;
   const plans = allPlans(await getSettings());
   return transaction(async (db) => {
-    const row = await db.get<{ id: number; user_id: number; days: number; amount: number; plan: string | null; status: string }>(
-      "SELECT id, user_id, days, amount, plan, status FROM payments WHERE reference = ? AND provider = 'razorpay' FOR UPDATE", orderId,
+    const row = await db.get<{ id: number; user_id: number; days: number; amount: number; plan: string | null; status: string; mode: string }>(
+      "SELECT id, user_id, days, amount, plan, status, mode FROM payments WHERE reference = ? AND provider = 'razorpay' FOR UPDATE", orderId,
     );
     if (!row) throw new Error("Unknown order.");
     if (row.status === "approved") return true;
     if (payment.amount !== row.amount * 100) throw new Error("The amount paid does not match the plan.");
     await db.run("UPDATE payments SET status = 'approved', payment_id = ? WHERE id = ?", payment.id, row.id);
     await extend(row.user_id, row.days, plans.find((p) => p.id === row.plan)?.tier === "plus", db);
+    return { user: row.user_id, amount: row.amount, plan: row.plan, test: row.mode === "test" };
+  }).then(async (done) => {
+    if (done === true) return true;
+    await track("payment_ok", done.user, `${done.plan ?? "plan"} · ${payment.method ?? "razorpay"} · ${payment.id}${done.test ? " · TEST MODE, not revenue" : ""}`, done.test ? null : done.amount);
     return true;
   });
 }

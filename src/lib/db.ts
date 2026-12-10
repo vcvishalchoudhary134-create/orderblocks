@@ -14,6 +14,9 @@ function connect(): Sql {
     ssl: "require",
     max: 5,
     idle_timeout: 30,
+    // One query at a time per connection. postgres.js otherwise queues several on one connection,
+    // and through Supabase's pooler a no-parameter query queued behind others can hang until the timeout.
+    ...({ max_pipeline: 0 } as object), // a real option, missing from the package's types
     // Works through Supabase's transaction pooler (port 6543) as well as a direct connection.
     prepare: false,
     // Times and counts are BIGINT; they all fit in a JavaScript number.
@@ -25,7 +28,8 @@ function connect(): Sql {
 // Queries keep SQLite's "?" placeholders; they become $1, $2... here.
 const numbered = (query: string) => {
   let n = 0;
-  return query.replace(/\?/g, () => `$${++n}`);
+  // A ? inside quotes ('...' or "...") is text, not a placeholder, so quoted parts are left alone.
+  return query.replace(/'(?:[^']|'')*'|"[^"]*"|\?/g, (m) => (m === "?" ? `$${++n}` : m));
 };
 
 // Through Supabase's transaction pooler, postgres.js can now and then learn the wrong parameter types for a query
@@ -37,10 +41,26 @@ function resetPool() {
   void old?.end({ timeout: 5 }).catch(() => {});
 }
 
+// A query that gets no answer in this time is given up, and the pool replaced: a stuck connection
+// must not hold up every later request while the pool waits for it.
+const QUERY_TIMEOUT = 30_000;
+
+function withTimeout<T>(work: Promise<T>, query: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      resetPool();
+      reject(new Error(`The database did not answer within ${QUERY_TIMEOUT / 1000} seconds: ${query.replace(/\s+/g, " ").slice(0, 90)}`));
+    }, QUERY_TIMEOUT);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 const make = (sql: Sql | postgres.TransactionSql, pooled = false) => {
   const exec = async (query: string, args: Value[]) => {
     try {
-      return await sql.unsafe(numbered(query), args as never[]);
+      const work = sql.unsafe(numbered(query), args as never[]);
+      return await (pooled ? withTimeout(work, query) : work);
     } catch (e) {
       // Inside a transaction the query cannot be repeated on its own; there the error is passed on.
       if (!pooled || !staleTypes(e)) throw e;

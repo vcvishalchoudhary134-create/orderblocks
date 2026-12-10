@@ -14,6 +14,7 @@ const keys = () => {
 };
 
 export const razorpayReady = () => !!(keys().id && keys().secret);
+export const webhookReady = () => !!keys().webhook;
 export const razorpayKeyId = () => keys().id;
 
 async function api<T>(path: string, body?: object): Promise<T> {
@@ -29,7 +30,7 @@ async function api<T>(path: string, body?: object): Promise<T> {
   return data as T;
 }
 
-export type RzpPayment = { id: string; order_id: string; amount: number; currency: string; status: string };
+export type RzpPayment = { id: string; order_id: string; amount: number; currency: string; status: string; method?: string; error_description?: string | null };
 
 // Amount in rupees; Razorpay counts paise.
 export const createOrder = (rupees: number, receipt: string, notes: Record<string, string>) =>

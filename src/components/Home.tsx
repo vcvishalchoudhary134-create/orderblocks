@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Row, Scan } from "@/lib/feed";
 import { AT_ZONE, distance, distanceLabel, percent, price } from "@/lib/format";
+import Feedback from "./Feedback";
 import { sectorsOf } from "./Flow";
+import { CandleLoader, RotatingQuote } from "./Quotes";
 import StockDialog from "./StockDialog";
 import TradingRecord from "./TradingRecord";
 import { zoneOf } from "./Watchlist";
@@ -22,6 +24,8 @@ export default function Home({ name, premium, guides }: { name: string; premium:
   const router = useRouter();
   const [scan, setScan] = useState<(Scan & { watch: string[] }) | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  // While the first scan is on its way: "slow" after a few seconds, "offline" if the server cannot be reached.
+  const [wait, setWait] = useState<"loading" | "slow" | "offline">("loading");
   const openRef = useRef(false);
   useEffect(() => {
     openRef.current = !!scan?.open;
@@ -30,18 +34,27 @@ export default function Home({ name, premium, guides }: { name: string; premium:
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
+    let loaded = false;
+    const slow = setTimeout(() => !loaded && setWait("slow"), 6000);
     const poll = async () => {
       try {
         const res = await fetch("/api/scan");
         if (res.status === 401) return router.push("/login");
-        if (res.ok && !stopped) setScan(await res.json());
-      } catch {}
-      if (!stopped) timer = setTimeout(poll, openRef.current ? 10_000 : 30_000);
+        if (res.ok && !stopped) {
+          setScan(await res.json());
+          loaded = true;
+        } else if (!loaded && !stopped) setWait("offline");
+      } catch {
+        if (!loaded && !stopped) setWait("offline");
+      }
+      // Until the first answer arrives, try again sooner.
+      if (!stopped) timer = setTimeout(poll, !loaded ? 5_000 : openRef.current ? 10_000 : 30_000);
     };
     void poll();
     return () => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(slow);
     };
   }, [router]);
 
@@ -51,11 +64,16 @@ export default function Home({ name, premium, guides }: { name: string; premium:
 
   return (
     <main className="pb-20 md:pb-0 md:pl-[64px]">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-page/50 px-5 py-4 backdrop-blur-xl lg:px-8 pr-16 sm:pr-52">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-page/50 px-5 py-4 backdrop-blur-xl pr-16 sm:pr-72 lg:pl-8">
         <h1 className="text-2xl font-bold tracking-tight">{greeting()}, {name.split(" ")[0]}</h1>
         <span className="text-sm text-muted">{date}</span>
         <span className="ml-auto flex items-center gap-3">
+          <Feedback
+            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 [&_svg]:size-4"
+            text="max-sm:hidden"
+          />
           <Clock />
+          {!scan && <span className="skeleton h-6 w-28 rounded-full" aria-hidden />}
           {scan && (
             <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${scan.open ? "bg-bull/15 text-bull shadow-[0_0_24px_-6px_var(--bull)]" : "bg-white/[0.06] text-muted"}`}>
               <span className="relative flex size-2">
@@ -68,13 +86,15 @@ export default function Home({ name, premium, guides }: { name: string; premium:
           {!premium && <Link href="/checkout" className="btn px-5 py-2 text-sm shadow-[0_8px_30px_-10px_var(--accent)]">Go premium</Link>}
         </span>
       </header>
-      <Ticker rows={stocks} onPick={setPicked} />
+      {scan ? <Ticker rows={stocks} onPick={setPicked} /> : <div className="skeleton h-9 rounded-none border-b border-line" aria-hidden />}
 
       <div className="grid gap-5 p-5 lg:px-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
           <section className="relative overflow-hidden glass rounded-2xl border shadow-[0_30px_80px_-40px_rgba(0,0,0,.9)]">
             <div aria-hidden className="pointer-events-none absolute -left-20 -top-24 size-72 rounded-full bg-bear/15 blur-3xl" />
             <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-bull/15 blur-3xl" />
+            {!scan && <Waiting state={wait} />}
+            {scan && <div style={{ animation: "rise .6s cubic-bezier(.22,1,.36,1) both" }}>
             <Breadth rows={stocks} open={!!scan?.open} />
             <div className="grid border-t border-line md:grid-cols-2">
               {/* Same sides as the breadth chart above: sellers left, buyers right. */}
@@ -87,11 +107,11 @@ export default function Home({ name, premium, guides }: { name: string; premium:
                   <ul className="space-y-2">
                     {top(side).map((r, i) => <li key={r.symbol}><StockCard row={r} rank={i + 1} onPick={setPicked} /></li>)}
                     {scan && !top(side).length && <li className="py-6 text-center text-sm text-muted">No stock is clearly {side === "bull" ? "bullish" : "bearish"} yet.</li>}
-                    {!scan && <li className="h-48 animate-pulse rounded-xl bg-line/40" />}
                   </ul>
                 </div>
               ))}
             </div>
+            </div>}
           </section>
 
         </div>
@@ -135,7 +155,9 @@ export default function Home({ name, premium, guides }: { name: string; premium:
 
           <section>
             <Heading title="Your watchlist" link={["Open scanner", "/app"]} />
-            <Watch rows={scan?.rows ?? []} watch={scan?.watch ?? []} onPick={setPicked} />
+            {scan ? <Watch rows={scan.rows} watch={scan.watch} onPick={setPicked} /> : (
+              <div className="space-y-2" aria-hidden>{[0, 1, 2].map((k) => <div key={k} className="skeleton h-14 rounded-2xl" />)}</div>
+            )}
           </section>
         </aside>
 
@@ -153,6 +175,24 @@ export default function Home({ name, premium, guides }: { name: string; premium:
       </div>
       {picked && <StockDialog key={picked} symbol={picked} version={scan} open={scan?.open} onClose={() => setPicked(null)} />}
     </main>
+  );
+}
+
+// The hero while the first scan loads: candles, what is happening, and a quote to read meanwhile.
+function Waiting({ state }: { state: "loading" | "slow" | "offline" }) {
+  const line = {
+    loading: "Loading live market data…",
+    slow: "Still loading. The scanner is reading 200+ stocks, this can take a few seconds.",
+    offline: "Could not reach the server. Trying again every few seconds…",
+  }[state];
+  return (
+    <div className="relative grid min-h-[26rem] place-items-center p-8 text-center" aria-busy="true">
+      <div className="max-w-xl">
+        <CandleLoader className="mx-auto" />
+        <p className={`mt-4 text-sm ${state === "offline" ? "text-bear" : "text-muted"}`}>{line}</p>
+        <RotatingQuote className="mt-8" />
+      </div>
+    </div>
   );
 }
 
@@ -460,7 +500,7 @@ function Sectors({ rows }: { rows: Row[] }) {
   const up = sectors.filter((s) => s.average > 0).length;
   const average = rows.length ? rows.reduce((sum, r) => sum + r.fromOpen, 0) / rows.length : 0;
   const middle = sectors.slice(3, -3);
-  if (!sectors.length) return <div className="glass h-96 animate-pulse rounded-2xl border" />;
+  if (!sectors.length) return <div className="skeleton h-96 rounded-2xl" aria-hidden />;
   return (
     <div className="glass overflow-hidden rounded-2xl border">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-linear-to-r from-bull/10 via-transparent to-bear/10 px-4 py-3 text-xs font-bold uppercase tracking-[0.16em]">

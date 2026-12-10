@@ -8,9 +8,10 @@ import { isPaid, requireAdmin, requireUser } from "@/lib/auth";
 import { get, run, transaction } from "@/lib/db";
 import { checkPassword } from "@/lib/password";
 import { activateOrder, extend } from "@/lib/payments";
-import { createOrder, razorpayKeyId, razorpayReady } from "@/lib/razorpay";
+import { createOrder, paymentMode, razorpayKeyId, razorpayReady } from "@/lib/razorpay";
 import { adminClient, authClient } from "@/lib/supabase";
 import { allPlans, getSettings } from "@/lib/settings";
+import { eventsReady, track } from "@/lib/events";
 
 export type Message = { ok: boolean; text: string } | null;
 
@@ -31,6 +32,8 @@ const origin = async () => {
   return process.env.SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 };
 
+const idOf = async (authId: string) => (await get<{ id: number }>("SELECT id FROM users WHERE auth_id = ?", authId))?.id ?? null;
+
 export async function register(_: Message, form: FormData): Promise<Message> {
   const [name, email, password] = [text(form, "name"), text(form, "email").toLowerCase(), String(form.get("password") ?? "")];
   if (!name || name.length > 80) return fail("Enter your name.");
@@ -45,6 +48,7 @@ export async function register(_: Message, form: FormData): Promise<Message> {
     options: { data: { name }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(nextPath(form))}` },
   });
   if (error) return fail(error.code === "user_already_exists" ? "An account with this email already exists. Sign in instead." : error.message);
+  if (data.user) await track("signup", await idOf(data.user.id), "email");
   // With email confirmation on, there is no session until the link in the email is opened.
   if (!data.session) return { ok: true, text: `Almost done. We sent a link to ${email}. Open it to confirm your email, then you're in.` };
   redirect(nextPath(form));
@@ -93,6 +97,7 @@ export async function login(_: Message, form: FormData): Promise<Message> {
     return fail("This account is blocked.");
   }
   failures.delete(email);
+  await track("login", await idOf(data.user.id), "email");
   redirect(nextPath(form));
 }
 
@@ -156,10 +161,12 @@ export async function startRazorpay(planId: string) {
     return { error: "The Starter plan can be bought once per account." };
   try {
     const order = await createOrder(plan.amount, `u${user.id}-${Date.now()}`, { user: String(user.id), plan: plan.id });
+    await eventsReady();
     await run(
-      "INSERT INTO payments (user_id, days, amount, reference, status, created_at, plan, provider) VALUES (?, ?, ?, ?, 'created', ?, ?, 'razorpay')",
-      user.id, plan.days, plan.amount, order.id, Date.now(), plan.id,
+      "INSERT INTO payments (user_id, days, amount, reference, status, created_at, plan, provider, mode) VALUES (?, ?, ?, ?, 'created', ?, ?, 'razorpay', ?)",
+      user.id, plan.days, plan.amount, order.id, Date.now(), plan.id, paymentMode(),
     );
+    await track("checkout_open", user.id, `${plan.name}${paymentMode() === "test" ? " (test mode)" : ""}`, plan.amount);
     return { order: order.id, amount: order.amount, key: razorpayKeyId(), plan: plan.name, name: user.name, email: user.email };
   } catch {
     return { error: "Could not start the payment. Please try again." };
@@ -207,6 +214,7 @@ export async function decidePayment(form: FormData) {
     );
     if (!payment) return;
     await db.run("UPDATE payments SET status = ? WHERE id = ?", approve ? "approved" : "rejected", id);
+    await track("admin", payment.user_id, `${approve ? "Approved" : "Rejected"} UPI payment #${id}`);
     if (approve) await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db);
   });
   revalidatePath("/admin");
@@ -220,13 +228,15 @@ export async function changeUser(form: FormData) {
   if (change === "year") await extend(id, 365);
   if (change === "plus") await extend(id, 30, true);
   if (change === "end") await run("UPDATE users SET paid_until = 0, plus_until = 0 WHERE id = ?", id);
-  if ((change === "block" && id !== admin.id) || change === "unblock") {
+  if (change === "block" || change === "unblock") {
     const block = change === "block";
     const row = await get<{ auth_id: string | null }>("SELECT auth_id FROM users WHERE id = ?", id);
     await run("UPDATE users SET blocked = ? WHERE id = ?", block ? 1 : 0, id);
     // Supabase also refuses their sign-in, and their session cannot be refreshed.
     if (row?.auth_id) await adminClient().auth.admin.updateUserById(row.auth_id, { ban_duration: block ? "876000h" : "none" });
   }
+  const what: Record<string, string> = { month: "Gave 1 month of Pro", year: "Gave 1 year of Pro", plus: "Gave 1 month of Pro + Telegram", end: "Ended the plan", block: "Blocked the account", unblock: "Unblocked the account" };
+  if (typeof change === "string" && what[change]) await track("admin", id, `${what[change]} (by ${admin.name})`);
   revalidatePath("/admin");
 }
 
@@ -246,10 +256,11 @@ export async function sendFeedback(_: Message, form: FormData): Promise<Message>
     user.id, kind, rating >= 1 && rating <= 5 ? rating : null, mood, message, text(form, "page").slice(0, 200), ticket, Date.now(),
   );
   revalidatePath("/admin");
+  if (ticket) revalidatePath("/app/support");
   return {
     ok: true,
     text: ticket
-      ? `Ticket #OB-${rows[0].id} opened. We'll look into it and reply by email.`
+      ? `Ticket #OB-${rows[0].id} opened. Our reply will show up in Support, with a dot on the bell.`
       : kind === "feature" ? "Thanks! Your idea is on our list." : "Thanks for the feedback!",
   };
 }
@@ -257,17 +268,20 @@ export async function sendFeedback(_: Message, form: FormData): Promise<Message>
 export async function decideFeedback(form: FormData) {
   await requireAdmin();
   await run("UPDATE feedback SET status = ? WHERE id = ?", form.get("status") === "closed" ? "closed" : "open", Number(form.get("id")));
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/app/support", "layout");
 }
 
 export async function decideReview(form: FormData) {
   await requireAdmin();
-  await run("UPDATE reviews SET approved = ? WHERE user_id = ?", form.get("decision") === "publish" ? 1 : 0, Number(form.get("id")));
+  const publish = form.get("decision") === "publish";
+  await run("UPDATE reviews SET approved = ? WHERE user_id = ?", publish ? 1 : 0, Number(form.get("id")));
+  await track("admin", Number(form.get("id")), publish ? "Published the review" : "Hid the review");
   revalidatePath("/", "layout");
 }
 
 export async function saveSettings(_: Message, form: FormData): Promise<Message> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const upi = text(form, "upi");
   const [monthly, yearly, trial, plus, plusYearly] = ["monthly", "yearly", "trial", "plus", "plusYearly"].map((k) => Number(form.get(k)));
   if (upi && !/^[\w.-]+@[\w.-]+$/.test(upi)) return fail("Enter a valid UPI ID, such as name@bank.");
@@ -277,6 +291,7 @@ export async function saveSettings(_: Message, form: FormData): Promise<Message>
   const values = { upi, monthly, yearly, trial, plus, plusYearly, paidOnly: form.get("paidOnly") ? 1 : 0, bannerText, bannerLink };
   for (const [key, value] of Object.entries(values))
     await run("INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, String(value));
+  await track("admin", null, `${admin.name} changed settings: prices ₹${trial}/${monthly}/${yearly}, Telegram ₹${plus}/${plusYearly}`);
   revalidatePath("/", "layout");
   return { ok: true, text: "Saved." };
 }
@@ -355,6 +370,7 @@ export async function finishOnboarding(answers: Answers) {
     for (const symbol of clean.watch) await db.run("INSERT INTO watchlist (user_id, symbol) VALUES (?, ?) ON CONFLICT DO NOTHING", user.id, symbol);
     await db.run("DELETE FROM user_store WHERE user_id = ? AND key = 'onboarding-draft'", user.id);
   });
+  await track("onboarding_done", user.id, `Chose ${clean.plan}; ${clean.experience || "no experience given"}`);
   redirect(isPaid(user) ? "/app/home" : `/checkout?plan=${clean.plan}`);
 }
 
@@ -363,5 +379,89 @@ export async function clearIssueList() {
   await requireAdmin();
   const { clearIssues } = await import("@/lib/issues");
   await clearIssues();
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
+}
+
+// Removes one error from the log, e.g. once it is fixed.
+export async function clearOneIssue(form: FormData) {
+  await requireAdmin();
+  const { clearIssue } = await import("@/lib/issues");
+  await clearIssue(String(form.get("id") ?? ""));
+  revalidatePath("/admin", "layout");
+}
+
+// Runs the database cleanup now instead of waiting for the 6-hour timer.
+export async function runHousekeeping() {
+  const admin = await requireAdmin();
+  const { housekeep } = await import("@/lib/housekeeping");
+  const r = await housekeep(true);
+  if (r) await track("admin", null, `Database cleanup: ${r.deleted} old rows removed, ${r.size} MB used (by ${admin.name})`);
+  revalidatePath("/admin/health");
+}
+
+// The admin panel's own sign-in. A few wrong tries from one address lock it for 15 minutes.
+const adminTries = new Map<string, number[]>();
+
+export async function adminLogin(_: Message, form: FormData): Promise<Message> {
+  const { adminConfigured, credentialsOk, startAdminSession } = await import("@/lib/admin-auth");
+  if (!adminConfigured()) return fail("Admin sign-in is not set up. Add ADMIN_EMAIL (or ADMIN_USERNAME) and ADMIN_PASSWORD (8+ characters) to .env, then restart.");
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  const tries = (adminTries.get(ip) ?? []).filter((t) => Date.now() - t < 15 * 60_000);
+  if (tries.length >= 5) return fail("Too many wrong tries. Wait 15 minutes.");
+  if (!credentialsOk(text(form, "username"), String(form.get("password") ?? ""))) {
+    adminTries.set(ip, [...tries, Date.now()]);
+    await track("admin", null, `Wrong admin password from ${ip}`);
+    return fail("Wrong username or password.");
+  }
+  adminTries.delete(ip);
+  await startAdminSession();
+  await track("admin", null, `Admin signed in from ${ip}`);
+  redirect("/admin");
+}
+
+export async function adminLogout() {
+  const { endAdminSession } = await import("@/lib/admin-auth");
+  await endAdminSession();
+  redirect("/admin/login");
+}
+
+// ---- Support chats ----
+
+// A reply in a ticket chat, from the user who opened it or from the team (admin panel).
+export async function sendTicketReply(_: Message, form: FormData): Promise<Message> {
+  const { addReply, MAX_MESSAGE, recentUserReplies, ticketThread } = await import("@/lib/support");
+  const id = Number(form.get("ticket"));
+  const message = text(form, "message");
+  const side = text(form, "side") === "admin" ? "admin" : "user";
+  if (!Number.isSafeInteger(id) || id < 1) return fail("Unknown ticket.");
+  if (!message) return fail("Write a message first.");
+  if (message.length > MAX_MESSAGE) return fail(`Keep it under ${MAX_MESSAGE.toLocaleString("en-IN")} characters.`);
+  if (side === "admin") {
+    const admin = await requireAdmin();
+    if (!(await ticketThread(id))) return fail("Unknown ticket.");
+    await addReply(id, "admin", message);
+    await track("admin", null, `Replied to ticket #OB-${id} (by ${admin.name})`);
+    revalidatePath("/admin", "layout");
+  } else {
+    const user = await requireUser("/app/support");
+    // Only the person who opened the ticket can write in it.
+    if (!(await ticketThread(id, user.id))) return fail("Unknown ticket.");
+    if ((await recentUserReplies(user.id)) >= 30) return fail("That's a lot of messages at once. Please wait a bit.");
+    await addReply(id, "user", message);
+    revalidatePath("/app/support", "layout");
+    revalidatePath("/admin/feedback");
+  }
+  return { ok: true, text: "" };
+}
+
+// Marks a ticket's new replies as seen, when its chat is opened.
+export async function readTicket(id: number, side: "user" | "admin") {
+  const { markRead, ticketThread } = await import("@/lib/support");
+  if (!Number.isSafeInteger(id) || id < 1) return;
+  if (side === "admin") await requireAdmin();
+  else {
+    const user = await requireUser("/app/support");
+    if (!(await ticketThread(id, user.id))) return;
+  }
+  await markRead(id, side);
 }

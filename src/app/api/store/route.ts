@@ -1,5 +1,6 @@
 import { currentUser } from "@/lib/auth";
-import { all, run } from "@/lib/db";
+import { all, get, run } from "@/lib/db";
+import { databaseFull } from "@/lib/housekeeping";
 
 // Journal, checklist and toolkit data saved in the browser, copied to the account (see CloudSync).
 const allowed = (key: string, userId: number) => key === "trk2027" || key === `journal-${userId}`;
@@ -26,6 +27,11 @@ export async function PUT(request: Request) {
     JSON.parse(value);
   } catch {
     return Response.json({ error: "Not valid data." }, { status: 400 });
+  }
+  // Near the free database limit: allow saves that do not grow the data, refuse the rest.
+  if (await databaseFull()) {
+    const old = await get<{ size: number }>("SELECT length(value)::int size FROM user_store WHERE user_id = ? AND key = ?", user.id, key);
+    if (value.length > (old?.size ?? 0)) return Response.json({ error: "Online storage is full right now. Your data is still saved in this browser." }, { status: 507 });
   }
   const at = Date.now();
   await run(

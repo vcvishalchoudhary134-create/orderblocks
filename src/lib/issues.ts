@@ -55,10 +55,45 @@ export async function report(source: "server" | "browser", message: string, plac
   }
 }
 
+const since = () => Date.now() - KEEP_DAYS * 86_400_000;
+
+// One page of the error log, newest first. source: server | browser | "" for both.
+// per and offset come from paging() in admin-data, already kept in bounds.
+export async function issuesPage(opts: { source?: string; per: number; offset: number }) {
+  try {
+    await ready();
+    const where = "last_at >= ? AND (? = '' OR source = ?)";
+    const args = [since(), opts.source ?? "", opts.source ?? ""];
+    const [rows, totals] = await Promise.all([
+      all<Issue>(`SELECT * FROM issues WHERE ${where} ORDER BY last_at DESC LIMIT ${opts.per} OFFSET ${opts.offset}`, ...args),
+      all<{ source: string; n: number; times: number }>("SELECT source, COUNT(*)::int n, COALESCE(SUM(count), 0)::int times FROM issues WHERE last_at >= ? GROUP BY 1", since()),
+    ]);
+    const pick = (src: string) => totals.filter((t) => !src || t.source === src);
+    return {
+      rows,
+      total: pick(opts.source ?? "").reduce((a, t) => a + t.n, 0),
+      times: totals.reduce((a, t) => a + t.times, 0),
+      bySource: Object.fromEntries(totals.map((t) => [t.source, t.n])) as Record<string, number>,
+    };
+  } catch {
+    return { rows: [] as Issue[], total: 0, times: 0, bySource: {} as Record<string, number> };
+  }
+}
+
+// How many different errors in the last KEEP_DAYS, for the red dot in the admin menu.
+export async function issueCount() {
+  try {
+    await ready();
+    return (await all<{ n: number }>("SELECT COUNT(*)::int n FROM issues WHERE last_at >= ?", since()))[0]?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function recentIssues(): Promise<Issue[]> {
   try {
     await ready();
-    return await all<Issue>("SELECT * FROM issues WHERE last_at >= ? ORDER BY last_at DESC LIMIT 100", Date.now() - KEEP_DAYS * 86_400_000);
+    return await all<Issue>("SELECT * FROM issues WHERE last_at >= ? ORDER BY last_at DESC LIMIT 100", since());
   } catch {
     return [];
   }
@@ -67,4 +102,9 @@ export async function recentIssues(): Promise<Issue[]> {
 export const clearIssues = async () => {
   await ready();
   await run("DELETE FROM issues");
+};
+
+export const clearIssue = async (fingerprint: string) => {
+  await ready();
+  await run("DELETE FROM issues WHERE fingerprint = ?", fingerprint.slice(0, 32));
 };

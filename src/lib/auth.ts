@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { get } from "./db";
+import { markSeen } from "./events";
+import { housekeepSoon } from "./housekeeping";
 import { authClient } from "./supabase";
 
 export type User = {
@@ -22,23 +24,26 @@ export const currentUser = cache(async (): Promise<User | null> => {
   const { data } = await supabase.auth.getClaims();
   const authId = data?.claims?.sub;
   if (!authId) return null;
-  return (
-    (await get<User>(
-      `SELECT id, email, name, role, blocked, paid_until, plus_until, created_at, onboarding
-       FROM users WHERE auth_id = ? AND blocked = 0`,
-      authId,
-    )) ?? null
+  const user = await get<User>(
+    `SELECT id, email, name, role, blocked, paid_until, plus_until, created_at, onboarding
+     FROM users WHERE auth_id = ? AND blocked = 0`,
+    authId,
   );
+  if (user) {
+    await markSeen(user.id);
+    housekeepSoon();
+  }
+  return user ?? null;
 });
 
 export async function requireUser(next = "/app") {
   return (await currentUser()) ?? redirect(`/login?next=${next}`);
 }
 
+// The admin panel: its own sign-in (ADMIN_USERNAME and ADMIN_PASSWORD in .env), not a user account.
 export async function requireAdmin() {
-  const user = await requireUser("/admin");
-  if (user.role !== "admin") redirect("/app");
-  return user;
+  const { adminSession } = await import("./admin-auth");
+  return (await adminSession()) ?? redirect("/admin/login");
 }
 
 // The app is paid only: a plan (Starter, Pro or Pro + Telegram) that has not ended, or an admin.

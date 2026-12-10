@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
     <>
       <AppBar user={user} />
       <div className="pb-20 md:pb-0 md:pl-[64px]">
-        <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-52">
+        <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-72">
           <h1 className="font-display text-lg font-bold">Plans &amp; Billing</h1>
           <span className="text-sm text-muted">{current === "free" && user.role !== "admin" ? "Choose a plan to open OrderBlocks. It starts as soon as the payment goes through." : "Choose a plan and see your payments."}</span>
         </header>

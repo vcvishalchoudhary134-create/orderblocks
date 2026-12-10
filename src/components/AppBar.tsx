@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "@/app/actions";
 import type { User } from "@/lib/auth";
+import type { SupportSummary } from "@/lib/support";
 import CloudSync from "./CloudSync";
 import Feedback from "./Feedback";
 import { LogoMark } from "./LogoMark";
@@ -18,6 +19,8 @@ const ICONS = {
   Premium: "M4 18h16M4 15L3 7l5 4 4-6 4 6 5-4-1 8z",
   Account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6",
   Admin: "M12 3l8 3v6c0 5-3 8-8 9-5-1-8-4-8-9V6zM9 12l2 2 4-4",
+  Support: "M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12zM8.5 10.5h7M8.5 14h4.5",
+  Bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0",
   "Sign out": "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
 };
 
@@ -28,8 +31,33 @@ const label = "whitespace-nowrap md:opacity-0 md:transition-opacity md:group-hov
 
 // A slim rail that opens on hover or keyboard focus. On phones, a bar along the bottom.
 // With children (a page's own menu), the rail stays open and the menu sits under the main links, as one sidebar.
+// The user's tickets, checked when the page changes and every minute: the Support link and the bell use it.
+function useSupport() {
+  const path = usePathname();
+  const [summary, setSummary] = useState<SupportSummary | null>(null);
+  useEffect(() => {
+    let stopped = false;
+    const load = () =>
+      fetch("/api/support", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((s: SupportSummary | null) => !stopped && s && setSummary(s))
+        .catch(() => {});
+    void load();
+    const t = setInterval(load, 60_000);
+    // A chat that was just read or answered asks for a fresh count.
+    addEventListener("ob-support", load);
+    return () => {
+      stopped = true;
+      clearInterval(t);
+      removeEventListener("ob-support", load);
+    };
+  }, [path]);
+  return summary;
+}
+
 export default function AppBar({ user, children }: { user: User; children?: React.ReactNode }) {
   const path = usePathname();
+  const support = useSupport();
   const wide = !!children;
   const text = wide ? "whitespace-nowrap" : label;
   const links: [keyof typeof ICONS, string][] = [
@@ -41,6 +69,8 @@ export default function AppBar({ user, children }: { user: User; children?: Reac
     ["Premium", "/checkout"],
     ["Account", "/app/account"],
   ];
+  // Support shows once the user has opened a ticket.
+  if (support?.tickets) links.splice(links.length - 1, 0, ["Support", "/app/support"]);
   if (user.role === "admin") links.push(["Admin", "/admin"]);
   return (
     <>
@@ -62,7 +92,7 @@ export default function AppBar({ user, children }: { user: User; children?: Reac
           <div key={href} className="contents">
             <Link href={href} aria-current={path === href || (href !== "/app" && path.startsWith(`${href}/`)) || (href === "/app/guides" && path === "/app/growth") ? "page" : undefined} className={`${item} ${name === "Premium" ? "max-md:hidden" : ""} shrink-0`}>
               <Icon name={name} /><span className={text}>{name}</span>
-              
+              {name === "Support" && support && <SupportCount open={support.open} unread={support.unread} />}
             </Link>
           </div>
         ))}
@@ -75,13 +105,13 @@ export default function AppBar({ user, children }: { user: User; children?: Reac
         <button className={item}><Icon name="Sign out" /><span className={text}>Sign out</span></button>
       </form>
     </nav>
-    <UserMenu user={user} />
+    <UserMenu user={user} support={support} />
     </>
   );
 }
 
 // The signed-in user at the top right of every app page: name, plan and sign out.
-function UserMenu({ user }: { user: User }) {
+function UserMenu({ user, support }: { user: User; support: SupportSummary | null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -96,7 +126,9 @@ function UserMenu({ user }: { user: User }) {
     };
   }, [open]);
   return (
-    <div ref={ref} className="fixed right-3 top-2 z-40">
+    <div className="fixed right-3 top-2 z-40 flex items-start gap-2">
+    <Bell support={support} />
+    <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Account menu for ${user.name}`}
         className="flex cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-panel/70 py-1 pl-1 pr-3 text-sm backdrop-blur-xl transition hover:border-white/25"
@@ -120,6 +152,121 @@ function UserMenu({ user }: { user: User }) {
               <Icon name="Sign out" /> Sign out
             </button>
           </form>
+        </div>
+      )}
+    </div>
+    </div>
+  );
+}
+
+// Open tickets as a number beside Support; a red dot when the team has replied.
+function SupportCount({ open, unread }: { open: number; unread: number }) {
+  return (
+    <>
+      {!!open && <span className="rounded-full bg-amber-400/20 px-1.5 text-[10px] font-semibold text-amber-300 md:ml-auto max-md:absolute max-md:right-1 max-md:top-0.5">{open}</span>}
+      {!!unread && (
+        <span className="absolute left-7 top-1.5 flex size-2.5 md:left-[30px] md:top-2" aria-label={`${unread} new repl${unread === 1 ? "y" : "ies"}`}>
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-bear opacity-75" />
+          <span className="relative size-2.5 rounded-full bg-bear ring-2 ring-panel" />
+        </span>
+      )}
+    </>
+  );
+}
+
+// The bell at the top right. It rings and shows a red dot when the team has replied, pops a short
+// "our team replied" note once per new reply, and lists the replies when clicked.
+function Bell({ support }: { support: SupportSummary | null }) {
+  const [open, setOpen] = useState(false);
+  const [toast, setToast] = useState<SupportSummary["latest"][number] | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const unread = support?.unread ?? 0;
+  const newest = support?.latest[0];
+
+  // A short note for each new reply, once per browser session.
+  useEffect(() => {
+    if (!newest) return;
+    const key = `${newest.id}:${newest.at}`;
+    let shown = "";
+    try {
+      shown = sessionStorage.getItem("ob-reply-note") ?? "";
+    } catch {}
+    if (shown === key) return;
+    const show = setTimeout(() => {
+      setToast(newest);
+      try {
+        sessionStorage.setItem("ob-reply-note", key);
+      } catch {}
+    }, 600);
+    const hide = setTimeout(() => setToast(null), 12_000);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, [newest]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    addEventListener("pointerdown", away);
+    addEventListener("keydown", key);
+    return () => {
+      removeEventListener("pointerdown", away);
+      removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  if (!support?.tickets) return null;
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => {
+          setOpen(!open);
+          setToast(null);
+        }}
+        aria-expanded={open} aria-haspopup="menu"
+        aria-label={unread ? `${unread} new repl${unread === 1 ? "y" : "ies"} from our team` : "Notifications"}
+        className={`relative grid size-9 cursor-pointer place-items-center rounded-full border bg-panel/70 backdrop-blur-xl transition hover:border-white/25 ${unread ? "border-bear/40 text-ink" : "border-white/10 text-muted"}`}
+      >
+        <span className={`grid place-items-center [&_svg]:size-[18px] ${unread ? "motion-safe:animate-ring" : ""}`}><Icon name="Bell" /></span>
+        {!!unread && (
+          <span className="absolute -right-0.5 -top-0.5 flex size-4">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-bear opacity-70" />
+            <span className="relative grid size-4 place-items-center rounded-full bg-bear text-[9px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>
+          </span>
+        )}
+      </button>
+
+      {toast && !open && (
+        <Link href={`/app/support/${toast.id}`} onClick={() => setToast(null)}
+          className="absolute right-0 mt-2 block w-72 animate-pop rounded-xl border border-accent/30 bg-[#0e1418]/95 p-3 text-sm shadow-2xl backdrop-blur-xl">
+          <span className="flex items-center gap-2 text-xs font-semibold text-accent">
+            <span className="grid size-5 place-items-center rounded-full bg-accent text-[9px] font-bold text-page">OB</span>
+            Our team replied · #OB-{toast.id}
+          </span>
+          {toast.text && <span className="mt-1.5 line-clamp-2 block text-muted">{toast.text}</span>}
+          <span className="mt-2 block text-xs font-semibold">Click to check →</span>
+        </Link>
+      )}
+
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-80 animate-pop overflow-hidden rounded-xl border border-white/10 bg-[#0e1418]/95 text-sm shadow-2xl backdrop-blur-xl">
+          <p className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+            <b>Notifications</b>
+            <span className="text-xs text-muted">{support.open} open ticket{support.open === 1 ? "" : "s"}</span>
+          </p>
+          {support.latest.length ? support.latest.map((r) => (
+            <Link key={r.id} href={`/app/support/${r.id}`} role="menuitem" onClick={() => setOpen(false)} className="flex gap-3 border-b border-white/5 px-4 py-3 hover:bg-line/50">
+              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-bear" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold">Our team replied to #OB-{r.id}</span>
+                {r.text && <span className="mt-0.5 line-clamp-2 block text-muted">{r.text}</span>}
+                <span className="mt-1 block text-[11px] text-accent">Click to check</span>
+              </span>
+            </Link>
+          )) : <p className="px-4 py-5 text-center text-muted">No new replies.</p>}
+          <Link href="/app/support" role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-center text-xs text-muted hover:text-ink">All tickets →</Link>
         </div>
       )}
     </div>
