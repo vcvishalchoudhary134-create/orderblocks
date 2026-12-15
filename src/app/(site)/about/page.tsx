@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Doc from "@/components/Doc";
 import { Cards, PageEnd } from "@/components/PageParts";
 import { POSTS } from "@/content/posts";
-import { SITE, STOCK_COUNT, type Section } from "@/content/site";
+import { SITE, STOCK_COUNT, type Section, SHARE } from "@/content/site";
 
 const title = "About OrderBlocks: an NSE F&O Order Block Scanner | OrderBlocks";
 const description = `Why ${SITE.name} exists, who it is for, the principles behind it and our regulatory position. Analysis only: no tips, no advice, no orders.`;
 
-export const metadata: Metadata = { title, description, alternates: { canonical: "/about" }, openGraph: { title, description, url: "/about" } };
+export const metadata: Metadata = { title, description, alternates: { canonical: "/about" }, openGraph: { ...SHARE, title, description, url: "/about" } };
 
 const SECTIONS: Section[] = [
   ["Why it exists", `Opening ${STOCK_COUNT} charts by hand takes longer than most moves last. ${SITE.name} checks them all with the same rules and shows you the few worth a closer look.`, "The checking can be done by a computer. The deciding should stay with you."],

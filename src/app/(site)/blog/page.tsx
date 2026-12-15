@@ -1,3 +1,4 @@
+import { SHARE } from "@/content/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TradingDay } from "@/components/MoreSections";
@@ -7,7 +8,7 @@ import { POSTS } from "@/content/posts";
 const title = "Order Block Guides: Zones, Liquidity and a Daily Routine | OrderBlocks";
 const description = "Free guides to order blocks, supply and demand zones, liquidity and a simple routine for reading NSE F&O stocks. Plain language, no tips.";
 
-export const metadata: Metadata = { title, description, alternates: { canonical: "/blog" }, openGraph: { title, description, url: "/blog" } };
+export const metadata: Metadata = { title, description, alternates: { canonical: "/blog" }, openGraph: { ...SHARE, title, description, url: "/blog" } };
 
 // The order to read the guides in if you are new.
 const START = ["what-is-an-order-block", "how-to-read-the-chart", "what-liquidity-means", "a-daily-routine"];

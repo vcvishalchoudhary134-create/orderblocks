@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Cards, PageEnd } from "@/components/PageParts";
 import PricingSection from "@/components/PricingSection";
-import { SITE } from "@/content/site";
+import { SITE, SHARE } from "@/content/site";
 
 const title = "Pricing: Order Block Scanner Plans | OrderBlocks";
 const description = `OrderBlocks plans for the NSE F&O order block scanner: a 7-day Starter week, then Pro monthly or yearly. UPI, card or netbanking, no auto-renew and a ${SITE.refundDays}-day refund.`;
@@ -9,7 +9,7 @@ const description = `OrderBlocks plans for the NSE F&O order block scanner: a 7-
 export const metadata: Metadata = {
   title, description,
   alternates: { canonical: "/pricing" },
-  openGraph: { title, description, url: "/pricing" },
+  openGraph: { ...SHARE, title, description, url: "/pricing" },
 };
 
 const FAQ = [

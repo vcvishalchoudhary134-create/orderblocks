@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import Doc from "@/components/Doc";
 import { PageEnd } from "@/components/PageParts";
 import { allArticles, longDate, readMins } from "@/content/articles";
-import { SITE, siteUrl } from "@/content/site";
+import { SITE, siteUrl, SHARE } from "@/content/site";
 
 export const generateStaticParams = () => allArticles().map(({ slug }) => ({ slug }));
 export const dynamicParams = false;
@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
   const { slug } = await params;
   const a = allArticles().find((x) => x.slug === slug);
   const title = `${a?.title} | OrderBlocks`;
-  return { title, description: a?.description, alternates: { canonical: `/articles/${slug}` }, openGraph: { title, description: a?.description, url: `/articles/${slug}`, type: "article" } };
+  return { title, description: a?.description, alternates: { canonical: `/articles/${slug}` }, openGraph: { ...SHARE, title, description: a?.description, url: `/articles/${slug}`, type: "article" } };
 }
 
 const anchor = (h: string) => h.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

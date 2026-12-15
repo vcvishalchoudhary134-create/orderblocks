@@ -3,7 +3,7 @@ import { LogoMark } from "@/components/LogoMark";
 import Desk from "@/components/Desk";
 import { TradingDay } from "@/components/MoreSections";
 import ZoneDiagram from "@/components/ZoneDiagram";
-import { SITE, SOCIAL, STOCK_COUNT, siteUrl } from "@/content/site";
+import { SITE, SOCIAL, STOCK_COUNT, siteUrl, SHARE } from "@/content/site";
 import { all } from "@/lib/db";
 import { getSettings, rupees } from "@/lib/settings";
 import PricingSection from "@/components/PricingSection";
@@ -74,7 +74,7 @@ const FAQ = [
 
 const heading = "font-serif font-bold tracking-tight";
 
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata = { alternates: { canonical: "/" }, openGraph: { ...SHARE, url: "/" } };
 
 // Structured data for search and AI answers: who runs the site, the product with its price, and the questions below.
 async function structuredData() {

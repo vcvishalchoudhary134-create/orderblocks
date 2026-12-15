@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Doc from "@/components/Doc";
 import { PageEnd } from "@/components/PageParts";
-import { SITE, STOCK_COUNT, type Section } from "@/content/site";
+import { SITE, STOCK_COUNT, type Section, SHARE } from "@/content/site";
 
 const title = "Updates: What Is New in OrderBlocks | OrderBlocks";
 const description = `Every change to ${SITE.name} that users can see, newest first: new features, fixes and changes to plans.`;
 
-export const metadata: Metadata = { title, description, alternates: { canonical: "/updates" }, openGraph: { title, description, url: "/updates" } };
+export const metadata: Metadata = { title, description, alternates: { canonical: "/updates" }, openGraph: { ...SHARE, title, description, url: "/updates" } };
 
 // Newest first. Add an entry when something users can see changes.
 const UPDATES: Section[] = [

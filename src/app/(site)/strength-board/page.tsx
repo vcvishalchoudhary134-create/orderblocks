@@ -1,3 +1,4 @@
+import { SHARE } from "@/content/site";
 import type { Metadata } from "next";
 import FeaturePage from "@/components/FeaturePage";
 import { featureBySlug } from "@/content/features";
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: feature.seoTitle,
   description: feature.description,
   alternates: { canonical: "/strength-board" },
-  openGraph: { title: feature.seoTitle, description: feature.description, url: "/strength-board" },
+  openGraph: { ...SHARE, title: feature.seoTitle, description: feature.description, url: "/strength-board" },
 };
 
 export default function Page() {

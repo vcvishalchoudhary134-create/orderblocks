@@ -28,3 +28,10 @@ export const SOCIAL = {
 };
 
 export type Section = [heading: string, ...paragraphs: string[]];
+
+// A page that sets its own openGraph loses the layout's, including the share image, so each one starts from this.
+export const SHARE = {
+  siteName: "OrderBlocks",
+  type: "website" as const,
+  images: [{ url: "/opengraph-image.png", width: 1600, height: 900 }],
+};

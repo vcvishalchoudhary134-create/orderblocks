@@ -5,7 +5,7 @@ import Doc from "@/components/Doc";
 import { PageEnd } from "@/components/PageParts";
 import ZoneDiagram from "@/components/ZoneDiagram";
 import { POSTS, POST_MORE } from "@/content/posts";
-import { SITE, siteUrl } from "@/content/site";
+import { SITE, siteUrl, SHARE } from "@/content/site";
 
 export const generateStaticParams = () => POSTS.map(({ slug }) => ({ slug }));
 export const dynamicParams = false;
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const { slug } = await params;
   const post = POSTS.find((p) => p.slug === slug);
   const title = `${post?.title} | OrderBlocks`;
-  return { title, description: post?.summary, alternates: { canonical: `/blog/${slug}` }, openGraph: { title, description: post?.summary, url: `/blog/${slug}`, type: "article" } };
+  return { title, description: post?.summary, alternates: { canonical: `/blog/${slug}` }, openGraph: { ...SHARE, title, description: post?.summary, url: `/blog/${slug}`, type: "article" } };
 }
 
 const anchor = (heading: string) => heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

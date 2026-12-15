@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Cards, PageEnd } from "@/components/PageParts";
 import ZoneDiagram from "@/components/ZoneDiagram";
-import { STOCK_COUNT } from "@/content/site";
+import { STOCK_COUNT, SHARE } from "@/content/site";
 
 const title = "How an Order Block Zone Is Found: The Exact Rules | OrderBlocks";
 const description = `How OrderBlocks finds order block (supply and demand) zones and ranks the strongest of ${STOCK_COUNT} NSE F&O stocks: the written rules behind every zone, liquidity level and strength score.`;
@@ -10,7 +10,7 @@ const description = `How OrderBlocks finds order block (supply and demand) zones
 export const metadata: Metadata = {
   title, description,
   alternates: { canonical: "/how-it-works" },
-  openGraph: { title, description, url: "/how-it-works" },
+  openGraph: { ...SHARE, title, description, url: "/how-it-works" },
 };
 
 const heading = "font-serif font-bold tracking-tight";
