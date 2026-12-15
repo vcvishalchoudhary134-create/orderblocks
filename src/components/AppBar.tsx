@@ -229,7 +229,7 @@ function Bell({ support }: { support: SupportSummary | null }) {
         aria-label={unread ? `${unread} new repl${unread === 1 ? "y" : "ies"} from our team` : "Notifications"}
         className={`relative grid size-9 cursor-pointer place-items-center rounded-full border bg-panel/70 backdrop-blur-xl transition hover:border-white/25 ${unread ? "border-bear/40 text-ink" : "border-white/10 text-muted"}`}
       >
-        <span className={`grid place-items-center [&_svg]:size-[18px] ${unread ? "motion-safe:animate-ring" : ""}`}><Icon name="Bell" /></span>
+        <span className={`grid place-items-center [&_svg]:size-[18px] ${unread ? "motion-safe:animate-bell" : ""}`}><Icon name="Bell" /></span>
         {!!unread && (
           <span className="absolute -right-0.5 -top-0.5 flex size-4">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-bear opacity-70" />

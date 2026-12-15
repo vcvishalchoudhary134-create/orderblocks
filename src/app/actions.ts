@@ -240,6 +240,71 @@ export async function changeUser(form: FormData) {
   revalidatePath("/admin");
 }
 
+// The last moment, in India, of a date from a date field. Empty means no plan; null means not a date.
+const endOfDay = (value: string) => {
+  if (!value) return 0;
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T23:59:59+05:30`) : NaN;
+  return Number.isFinite(at) ? at : null;
+};
+const istDate = (ms: number) => (ms ? new Date(ms + 19_800_000).toISOString().slice(0, 10) : "");
+
+// Admin: changes a user's name, email and plan dates.
+export async function editUser(_: Message, form: FormData): Promise<Message> {
+  const admin = await requireAdmin();
+  const id = Number(form.get("id"));
+  const user = Number.isSafeInteger(id)
+    ? await get<{ auth_id: string | null; name: string; email: string; paid_until: number; plus_until: number }>("SELECT auth_id, name, email, paid_until, plus_until FROM users WHERE id = ?", id)
+    : undefined;
+  if (!user) return fail("This user no longer exists.");
+  const name = text(form, "name");
+  const email = text(form, "email").toLowerCase();
+  if (!name || name.length > 80) return fail("Write a name of up to 80 characters.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return fail("That email address does not look right.");
+  // A date left as it was keeps its exact time.
+  const until = (key: string, old: number) => (text(form, key) === istDate(old) ? old : endOfDay(text(form, key)));
+  const paid = until("paid_until", user.paid_until);
+  const plus = until("plus_until", user.plus_until);
+  if (paid === null || plus === null) return fail("Pick a valid date, or leave it empty for no plan.");
+  if (email !== user.email) {
+    if (await get("SELECT 1 FROM users WHERE email = ? AND id <> ?", email, id)) return fail("Another account already uses this email.");
+    // The sign-in email lives in Supabase Auth; change it there first, so the two never disagree.
+    if (user.auth_id) {
+      const { error } = await adminClient().auth.admin.updateUserById(user.auth_id, { email, email_confirm: true });
+      if (error) return fail(`The sign-in email could not be changed: ${error.message}`);
+    }
+  }
+  await run("UPDATE users SET name = ?, email = ?, paid_until = ?, plus_until = ? WHERE id = ?", name, email, paid, plus, id);
+  const changed = [name !== user.name && "name", email !== user.email && "email", paid !== user.paid_until && "Pro date", plus !== user.plus_until && "Telegram plan date"].filter(Boolean);
+  if (changed.length) await track("admin", id, `Edited ${changed.join(", ")} (by ${admin.name})`);
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Saved." };
+}
+
+// Admin: deletes an account for good, with its sign-in, journal, watchlist, tickets and test payments.
+// Accounts with real money in them stay, because deleting a user deletes their payment records too.
+export async function deleteUser(_: Message, form: FormData): Promise<Message> {
+  const admin = await requireAdmin();
+  const id = Number(form.get("id"));
+  if (text(form, "confirm").toLowerCase() !== "delete") return fail("Type delete to confirm.");
+  const user = Number.isSafeInteger(id) ? await get<{ auth_id: string | null; role: string }>("SELECT auth_id, role FROM users WHERE id = ?", id) : undefined;
+  if (!user) return fail("This user no longer exists.");
+  if (user.role === "admin") return fail("An admin account cannot be deleted here.");
+  await eventsReady();
+  // Paid, waiting to be checked, or a checkout open right now.
+  const money = await get(
+    "SELECT 1 FROM payments WHERE user_id = ? AND mode = 'live' AND (status IN ('approved', 'pending') OR (status = 'created' AND created_at > ?)) LIMIT 1", id, Date.now() - 30 * 60_000,
+  );
+  if (money) return fail("This user has real payments, and deleting them would delete those records. Block the account instead.");
+  if (user.auth_id) {
+    const { error } = await adminClient().auth.admin.deleteUser(user.auth_id);
+    if (error && error.status !== 404) return fail(`The sign-in could not be deleted, so nothing was: ${error.message}`);
+  }
+  await run("DELETE FROM users WHERE id = ?", id);
+  await track("admin", null, `Deleted account #${id} (by ${admin.name})`);
+  revalidatePath("/admin", "layout");
+  return { ok: true, text: "Deleted." };
+}
+
 // A feature idea, an issue or a rating. An issue, or a "bad" verdict, opens a ticket.
 export async function sendFeedback(_: Message, form: FormData): Promise<Message> {
   const user = await requireUser("/app/home");
@@ -350,10 +415,11 @@ export async function saveOnboardingDraft(draft: { step: number; answers: Answer
   );
 }
 
-// The welcome questions. Saves the answers and the chosen stocks, then opens checkout for the chosen plan:
-// the app opens only once a plan is paid (requirePaid).
-export async function finishOnboarding(answers: Answers) {
+// The welcome questions. Saves the answers and the chosen stocks. Someone with a plan goes on to the app. Without
+// one, this returns "pay" and the page opens Razorpay in place, then calls this again once the plan is active.
+export async function finishOnboarding(answers: Answers): Promise<"pay"> {
   const user = await requireUser("/app/welcome");
+  const pay = !isPaid(user) && razorpayReady();
   const { INSTRUMENTS } = await import("@/lib/universe");
   const list = (v: unknown, max = 10) => (Array.isArray(v) ? v.map(String).slice(0, max) : []);
   const clean: Answers = {
@@ -368,9 +434,12 @@ export async function finishOnboarding(answers: Answers) {
   await transaction(async (db) => {
     await db.run("UPDATE users SET onboarding = ? WHERE id = ?", JSON.stringify(clean), user.id);
     for (const symbol of clean.watch) await db.run("INSERT INTO watchlist (user_id, symbol) VALUES (?, ?) ON CONFLICT DO NOTHING", user.id, symbol);
-    await db.run("DELETE FROM user_store WHERE user_id = ? AND key = 'onboarding-draft'", user.id);
+    // Still on the plan step until it is paid, so a refresh must open the same step.
+    if (!pay) await db.run("DELETE FROM user_store WHERE user_id = ? AND key = 'onboarding-draft'", user.id);
   });
-  await track("onboarding_done", user.id, `Chose ${clean.plan}; ${clean.experience || "no experience given"}`);
+  // Once per person, not again for each payment attempt.
+  if (!user.onboarding) await track("onboarding_done", user.id, `Chose ${clean.plan}; ${clean.experience || "no experience given"}`);
+  if (pay) return "pay";
   redirect(isPaid(user) ? "/app/home" : `/checkout?plan=${clean.plan}`);
 }
 

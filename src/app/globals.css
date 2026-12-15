@@ -245,7 +245,7 @@ body::before {
   to { transform: translateX(100%); }
 }
 /* The notification bell rings for a moment every few seconds while a reply waits. */
-@keyframes ring {
+@keyframes bell {
   0%, 30%, 100% { rotate: 0deg; }
   4% { rotate: 16deg; }
   10% { rotate: -14deg; }
@@ -256,7 +256,7 @@ body::before {
   from { opacity: 0; transform: translateY(-6px) scale(0.97); }
   to { opacity: 1; transform: none; }
 }
-@utility animate-ring { animation: ring 2.4s ease-in-out infinite; transform-origin: 50% 2px; }
+@utility animate-bell { animation: bell 2.4s ease-in-out infinite; transform-origin: 50% 2px; }
 @utility animate-pop { animation: pop-in 0.25s cubic-bezier(.22,1,.36,1) both; }
 @utility animate-candle { animation: candle 1.1s ease-in-out infinite; transform-origin: center; }
 @utility skeleton {
@@ -328,8 +328,20 @@ body::before {
   .day-line { animation: none !important; }
 }
 
+/* Razorpay's frame is a light page. Without this, a dark page gives it a solid white backdrop instead of a see-through one. */
+.razorpay-checkout-frame { color-scheme: light; }
+
 /* Onboarding: each question slides in from the side it came from (--from). */
 @keyframes step-in { from { opacity: 0; transform: translateX(var(--from, 48px)); } }
+/* What the plan opens: rows arrive one by one (--i), each tick draws itself, then a soft light keeps walking down the list. */
+@keyframes perk-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes perk-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes perk-light { 0%, 22%, 100% { background-color: transparent; } 8% { background-color: color-mix(in oklab, var(--color-accent) 16%, transparent); } }
+@utility perk {
+  animation: perk-in 0.45s cubic-bezier(.22,1,.36,1) calc(var(--i) * 0.14s + 0.15s) backwards, perk-light 5s ease-in-out calc(var(--i) * 0.7s + 1.5s) infinite;
+  & path { stroke-dasharray: 1; animation: perk-tick 0.35s ease-out calc(var(--i) * 0.14s + 0.45s) backwards; }
+  @media (prefers-reduced-motion: reduce) { &, & path { animation: none; } }
+}
 
 /* Home: the ticker tape, a flash when a number changes, and a soft pulse on live points. */
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

@@ -3,26 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { confirmRazorpay, startRazorpay, submitPayment, type Message } from "@/app/actions";
+import { submitPayment, type Message } from "@/app/actions";
 import type { Plan } from "@/lib/settings";
 import ActionForm from "./ActionForm";
-
-type RzpResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
-type RzpInstance = { open: () => void; on: (event: "payment.failed", f: (e: { error?: { description?: string } }) => void) => void };
-declare global {
-  interface Window { Razorpay?: new (options: object) => RzpInstance }
-}
-
-// Razorpay Checkout's script, loaded the first time someone clicks Pay.
-const loadCheckout = () =>
-  new Promise<boolean>((resolve) => {
-    if (window.Razorpay) return resolve(true);
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
+import { payWithRazorpay } from "./razorpay";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 type Current = "free" | "pro" | "plus";
@@ -66,34 +50,11 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<Message>(null);
   const open = !!upi || razorpay;
-  const checkout = async (p: Plan) => {
+  const checkout = (p: Plan) => {
     setBusy(p.id);
-    setResult(null);
-    const order = await startRazorpay(p.id);
-    if (!("order" in order) || !order.order) {
-      setResult({ ok: false, text: order.error ?? "Could not start the payment." });
-      return setBusy(null);
-    }
-    if (!(await loadCheckout()) || !window.Razorpay) {
-      setResult({ ok: false, text: "Razorpay did not load. Check your connection and try again." });
-      return setBusy(null);
-    }
-    const rzp = new window.Razorpay({
-      key: order.key, order_id: order.order, amount: order.amount, currency: "INR",
-      name: "OrderBlocks", description: order.plan, prefill: { name: order.name, email: order.email }, theme: { color: "#c8f135" },
-      handler: async (r: RzpResponse) => {
-        setResult({ ok: true, text: "Confirming your payment…" });
-        const message = await confirmRazorpay(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature);
-        setResult(message);
-        setBusy(null);
-        if (message?.ok) router.refresh();
-      },
-      modal: { ondismiss: () => setBusy(null) },
-    });
-    rzp.on("payment.failed", (e) => setResult({ ok: false, text: e.error?.description ?? "The payment failed. No money was taken." }));
-    rzp.open();
+    return payWithRazorpay(p.id, { say: setResult, idle: () => setBusy(null), paid: () => router.refresh() });
   };
-  // Coming from the welcome questions with a plan chosen: open its payment straight away, once.
+  // Coming from a link with a plan chosen (?plan=): open its payment straight away, once.
   const opened = useRef(false);
   useEffect(() => {
     if (opened.current || link || !razorpay || current !== "free" || !wanted) return;

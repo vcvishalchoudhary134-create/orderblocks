@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { finishOnboarding, logout, saveOnboardingDraft, type Answers } from "@/app/actions";
-import type { Row, Scan } from "@/lib/feed";
+import { finishOnboarding, logout, saveOnboardingDraft, type Answers, type Message } from "@/app/actions";
+import type { MarketNow } from "@/app/api/welcome/route";
 import { percent } from "@/lib/format";
 import { LogoMark } from "./LogoMark";
+import { payWithRazorpay } from "./razorpay";
 
 // One question per screen, grouped into sections with a progress bar. A card on the left fills in as the user
 // answers; the panel on the right shows live market facts that fit the question.
@@ -60,7 +61,7 @@ export default function Onboarding({ name, plans, symbols, draft }: {
     // A plan that can no longer be picked (Starter already used) falls back to the default.
     return plans.some((p) => p.id === restored.plan) ? restored : { ...restored, plan: fresh.plan };
   });
-  const [scan, setScan] = useState<Scan | null>(null);
+  const [market, setMarket] = useState<MarketNow | "none" | null>(null);
   const [saving, start] = useTransition();
   const set = (patch: Partial<Answers>) => setAnswers((a) => ({ ...a, ...patch }));
 
@@ -72,7 +73,21 @@ export default function Onboarding({ name, plans, symbols, draft }: {
 
   // Live numbers for the side panel.
   useEffect(() => {
-    fetch("/api/scan").then((r) => (r.ok ? r.json() : null)).then(setScan).catch(() => {});
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const load = async (tries: number) => {
+      const m: MarketNow | null = await fetch("/api/welcome").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (stopped) return;
+      if (m?.total) setMarket(m);
+      // The first candles may still be loading. After a few tries the panel stops waiting.
+      else if (tries > 1) timer = setTimeout(() => void load(tries - 1), 4000);
+      else setMarket("none");
+    };
+    void load(4);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   const last = STEPS.length - 1;
@@ -80,16 +95,36 @@ export default function Onboarding({ name, plans, symbols, draft }: {
     setDirection(to > step ? 1 : -1);
     setStep(to);
   };
-  const next = () => (step === last ? start(() => finishOnboarding(answers)) : go(step + 1));
+  // The last step saves the answers, then opens Razorpay right here. Once paid, finishing again leads into the app.
+  const [paying, setPaying] = useState(false);
+  const [result, setResult] = useState<Message>(null);
+  const finish = () => start(async () => {
+    await finishOnboarding(answers);
+  });
+  const pay = () => {
+    setPaying(true);
+    setResult(null);
+    start(async () => {
+      try {
+        // Goes to the app or the billing page by itself when there is nothing to pay here.
+        if ((await finishOnboarding(answers)) === "pay") await payWithRazorpay(answers.plan, { say: setResult, idle: () => setPaying(false), paid: finish });
+      } catch (e) {
+        setPaying(false);
+        throw e;
+      }
+    });
+  };
+  const next = () => (step === last ? pay() : go(step + 1));
   // Single-choice screens move on as soon as something is picked.
   const pick = (patch: Partial<Answers>) => {
     set(patch);
     setTimeout(() => go(step + 1), 220);
   };
+  const busy = saving || paying;
   const missing = [!answers.experience, !answers.markets.length, !answers.style, !answers.goals.length, false, !answers.alerts.length, false][step];
 
   const sectionIndex = SECTIONS.indexOf(STEPS[step].section);
-  const stocks = scan?.rows.filter((r) => !r.index) ?? [];
+  const movers = market && market !== "none" ? [...market.gainers, ...market.losers].map((m) => m.symbol) : [];
 
   let body: React.ReactNode;
   switch (step) {
@@ -110,7 +145,7 @@ export default function Onboarding({ name, plans, symbols, draft }: {
         <StockPicker
           symbols={symbols}
           values={answers.watch}
-          suggestions={[...new Set([...topOf(stocks, "bull"), ...topOf(stocks, "bear"), ...POPULAR])].filter((s) => symbols.includes(s)).slice(0, 14)}
+          suggestions={[...new Set([...movers, ...POPULAR])].filter((s) => symbols.includes(s)).slice(0, 14)}
           onChange={(watch) => set({ watch })}
         />
       );
@@ -185,18 +220,19 @@ export default function Onboarding({ name, plans, symbols, draft }: {
             </div>
           </div>
           <aside className="hidden min-h-0 flex-col justify-center py-4 lg:flex">
-            <Insight step={step} rows={stocks} scan={scan} answers={answers} />
+            <Insight step={step} market={market} answers={answers} />
           </aside>
         </div>
 
         <footer className="shrink-0 pb-4 pt-1">
           <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-1.5">
+            {step === last && result && <p role={result.ok ? "status" : "alert"} className={`text-center text-sm ${result.ok ? "text-bull" : "text-bear"}`}>{result.text}</p>}
             {![0, 2].includes(step) && (
               <button
-                onClick={next} disabled={missing || saving}
-                className={`w-full cursor-pointer rounded-full py-3.5 text-base font-semibold transition ${missing || saving ? "bg-line text-muted" : "bg-accent text-page hover:brightness-110"}`}
+                onClick={next} disabled={missing || busy}
+                className={`w-full cursor-pointer rounded-full py-3.5 text-base font-semibold transition ${missing || busy ? "bg-line text-muted" : "bg-accent text-page hover:brightness-110"}`}
               >
-                {saving ? "Saving…" : step === last ? "Continue to payment" : step === 4 && !answers.watch.length ? "Skip for now" : "Continue"}
+                {paying ? "Opening payment…" : saving ? "Saving…" : step === last ? "Continue to payment" : step === 4 && !answers.watch.length ? "Skip for now" : "Continue"}
               </button>
             )}
           </div>
@@ -205,9 +241,6 @@ export default function Onboarding({ name, plans, symbols, draft }: {
     </div>
   );
 }
-
-const topOf = (rows: Row[], side: "bull" | "bear") =>
-  rows.filter((r) => r.side === side).sort((a, b) => b.score - a.score).slice(0, 3).map((r) => r.symbol);
 
 function Tick() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>;
@@ -366,52 +399,50 @@ function ProfileCard({ name, answers, step }: { name: string; answers: Answers; 
   );
 }
 
+const PERKS = ["Every F&O stock we scan, both sides", "Order block charts and liquidity levels", "Market map and sectors", "Trading journal and risk tools", "One payment, no autopay"];
+
 // Real numbers from the scanner that fit the current question.
-function Insight({ step, rows, scan, answers }: { step: number; rows: Row[]; scan: Scan | null; answers: Answers }) {
-  const up = rows.filter((r) => r.fromOpen > 0).length;
+function Insight({ step, market, answers }: { step: number; market: MarketNow | "none" | null; answers: Answers }) {
   const card = (title: string, children: React.ReactNode) => (
     <div className="rounded-3xl bg-panel p-5 shadow-2xl">
       <p className="text-xs font-semibold uppercase tracking-wider text-accent">{title}</p>
       <div className="mt-3 text-sm">{children}</div>
     </div>
   );
-  const list = (side: "bull" | "bear") => (
+  // These two need no market data.
+  if (step === 5)
+    return card("An alert looks like this", (
+      <p className="rounded-xl border-l-4 border-bull bg-page p-3"><b>{answers.watch[0] ?? "SBIN"}</b> reached its demand zone</p>
+    ));
+  if (step > 5)
+    return card("What your plan opens", (
+      <ul className="-mx-2 space-y-0.5 text-ink/85">
+        {PERKS.map((perk, i) => (
+          <li key={perk} className="perk flex items-start gap-2.5 rounded-lg px-2 py-1.5" style={{ "--i": i } as React.CSSProperties}>
+            <span className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path pathLength="1" d="M5 12l5 5 9-10" /></svg>
+            </span>
+            {perk}
+          </li>
+        ))}
+      </ul>
+    ));
+  if (!market) return card("Live market", <p className="text-muted">Loading today&apos;s numbers…</p>);
+  if (market === "none") return card("Live market", <p className="text-muted">Market numbers are not available right now. You can carry on.</p>);
+  const list = (moves: MarketNow["gainers"]) => moves.length ? (
     <ul className="space-y-1.5">
-      {rows.filter((r) => r.side === side).sort((a, b) => b.score - a.score).slice(0, 3).map((r) => (
-        <li key={r.symbol} className="flex justify-between"><b>{r.symbol}</b><span className={`font-mono ${side === "bull" ? "text-bull" : "text-bear"}`}>{percent(r.fromOpen)}</span></li>
+      {moves.map((m) => (
+        <li key={m.symbol} className="flex justify-between"><b>{m.symbol}</b><span className={`font-mono ${m.change > 0 ? "text-bull" : "text-bear"}`}>{percent(m.change)}</span></li>
       ))}
     </ul>
-  );
-  if (!scan || !rows.length) return card("Live market", <p className="text-muted">Loading today&apos;s numbers…</p>);
-  switch (step) {
-    case 0:
-    case 1:
-      return card("Right now", (
-        <>
-          <p className="text-3xl font-bold">{rows.length}</p>
-          <p className="text-muted">F&amp;O stocks scanned every few minutes</p>
-          <p className="mt-3"><span className="text-bull">{up} up</span> · <span className="text-bear">{rows.length - up} down</span></p>
-        </>
-      ));
-    case 2:
-    case 3:
-      return card("Strongest buyers today", list("bull"));
-    case 4:
-      return card("Strongest sellers today", list("bear"));
-    case 5:
-      return card("An alert looks like this", (
-        <p className="rounded-xl border-l-4 border-bull bg-page p-3">
-          <b>{answers.watch[0] ?? rows.find((r) => r.side === "bull")?.symbol ?? "SBIN"}</b> reached its demand zone
-        </p>
-      ));
-    default:
-      return card("What premium adds", (
-        <ul className="space-y-1.5 text-ink/85">
-          <li>All {rows.length} stocks instead of 6</li>
-          <li>Live alerts at every zone</li>
-          <li>The members&apos; Telegram group</li>
-          <li>7-day refund if it is not for you</li>
-        </ul>
-      ));
-  }
+  ) : <p className="text-muted">None so far.</p>;
+  if (step < 2)
+    return card("Right now", (
+      <>
+        <p className="text-3xl font-bold">{market.total}</p>
+        <p className="text-muted">stocks scanned every few minutes</p>
+        <p className="mt-3"><span className="text-bull">{market.up} up</span> · <span className="text-bear">{market.down} down</span></p>
+      </>
+    ));
+  return step < 4 ? card("Up the most since the open", list(market.gainers)) : card("Down the most since the open", list(market.losers));
 }

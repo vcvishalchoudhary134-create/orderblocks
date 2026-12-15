@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ago, Block, Chip, Filter, Head, inr, isOnline, Kpis, Pager, param, SearchBox, Table, when, type Search } from "@/components/admin/ui";
+import UserActions from "@/components/admin/UserActions";
 import { onboardingOf, planOf } from "@/components/admin/user-bits";
 import { overview, paging, users } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/auth";
@@ -48,7 +49,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
               <td>{planOf(u)}</td>
               <td className="font-mono">{u.paid_total ? `${inr(u.paid_total)} · ${u.payments}×` : "-"}</td>
               <td className="whitespace-nowrap">{when(u.created_at)}</td>
-              <td><Link href={`/admin/users/${u.id}`} className="btn-quiet text-xs">Open</Link></td>
+              <td>
+                <div className="flex items-center justify-end gap-1.5">
+                  <Link href={`/admin/users/${u.id}`} className="btn-quiet text-xs">Open</Link>
+                  <UserActions user={{ id: u.id, name: u.name, email: u.email, paid_until: u.paid_until, plus_until: u.plus_until, paid: u.payments > 0, admin: u.role === "admin" }} />
+                </div>
+              </td>
             </tr>
           ))}
         </Table>

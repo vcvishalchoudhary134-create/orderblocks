@@ -4,26 +4,30 @@ import postgres from "postgres";
 type Sql = ReturnType<typeof postgres>;
 type Value = string | number | boolean | null;
 
-const store = globalThis as unknown as { pg?: Sql };
+const store = globalThis as unknown as { pg?: Sql; pgTx?: Sql };
 
-function connect(): Sql {
-  if (store.pg) return store.pg;
+const open = (options: object): Sql => {
   const url = process.env.SUPABASE_DB_URL;
   if (!url) throw new Error("Set SUPABASE_DB_URL in .env.");
-  return (store.pg = postgres(url, {
+  return postgres(url, {
     ssl: "require",
-    max: 5,
     idle_timeout: 30,
-    // One query at a time per connection. postgres.js otherwise queues several on one connection,
-    // and through Supabase's pooler a no-parameter query queued behind others can hang until the timeout.
-    ...({ max_pipeline: 0 } as object), // a real option, missing from the package's types
     // Works through Supabase's transaction pooler (port 6543) as well as a direct connection.
     prepare: false,
     // Times and counts are BIGINT; they all fit in a JavaScript number.
     types: { bigint: { to: 20, from: [20], parse: (x: string) => Number(x), serialize: (x: number) => String(x) } },
     onnotice: () => {},
-  }));
-}
+    ...options,
+  });
+};
+
+// Single queries. One at a time per connection: postgres.js otherwise queues several on one connection, and
+// through Supabase's pooler a no-parameter query queued behind others can hang until the timeout.
+// (max_pipeline is a real option, missing from the package's types.)
+const connect = () => (store.pg ??= open({ max: 5, max_pipeline: 0 }));
+// Transactions have their own connections: with max_pipeline 0, postgres.js never reserves a connection for
+// sql.begin and every transaction fails with UNSAFE_TRANSACTION. begin() keeps a connection to itself anyway.
+const connectTx = () => (store.pgTx ??= open({ max: 2 }));
 
 // Queries keep SQLite's "?" placeholders; they become $1, $2... here.
 const numbered = (query: string) => {
@@ -88,9 +92,9 @@ export const run = (query: string, ...args: Value[]) => root().run(query, ...arg
 
 // Runs `work` in one transaction: all of it is saved, or none of it.
 export const transaction = <T>(work: (db: ReturnType<typeof make>) => Promise<T>) =>
-  connect().begin((tx) => work(make(tx))) as Promise<T>;
+  connectTx().begin((tx) => work(make(tx))) as Promise<T>;
 
 export const closeDb = async () => {
-  await store.pg?.end();
-  store.pg = undefined;
+  await Promise.all([store.pg?.end(), store.pgTx?.end()]);
+  store.pg = store.pgTx = undefined;
 };
