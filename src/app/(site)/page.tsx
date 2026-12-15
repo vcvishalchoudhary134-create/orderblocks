@@ -9,8 +9,6 @@ import { getSettings, rupees } from "@/lib/settings";
 import PricingSection from "@/components/PricingSection";
 import { Check, Cross, Phone } from "@/components/Phone";
 
-// Prices and reviews come from the admin dashboard.
-export const dynamic = "force-dynamic";
 
 const FEATURES = [
   {
@@ -166,7 +164,7 @@ export default async function Home() {
             <div className={`relative ${i % 2 ? "md:order-2" : ""}`}>
               <div aria-hidden className={`animate-glow absolute inset-16 rounded-full blur-3xl ${i === 2 ? "bg-bear/15" : "bg-bull/20"}`} />
               <div className="animate-float relative mx-auto w-[285px]" style={{ animationDelay: `${-i * 2}s` }}>
-                <Phone src={f.image} alt={f.alt} className="w-full">
+                <Phone src={f.image} alt={f.alt} className="w-full" sizes="265px">
                 {/* The button sits inside the phone, over the bottom of its screen */}
                 <div className="absolute inset-x-0 bottom-0 flex h-36 items-end justify-center bg-linear-to-b from-transparent via-black/75 to-black pb-8">
                   <Link href="/app" className="btn group inline-flex items-center gap-2 px-5 py-2.5 text-sm shadow-[0_8px_30px_-10px_var(--accent)]">

@@ -16,14 +16,14 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <div className="admin-ui">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-white/10 bg-panel/60 p-3 backdrop-blur-xl md:flex">
-        <Link href="/admin" className="mb-5 flex items-center gap-2.5 px-2 py-1.5">
+        <Link prefetch={false} href="/admin" className="mb-5 flex items-center gap-2.5 px-2 py-1.5">
           <LogoMark size={26} />
           <span className="font-display font-bold">Order<span className="text-accent">Blocks</span></span>
           <span className="ml-auto rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">Admin</span>
         </Link>
         <AdminNav badges={badges} />
         <div className="mt-auto border-t border-white/10 pt-3 text-sm">
-          <Link href="/" className="block rounded-lg px-3 py-2 text-muted hover:bg-line/70 hover:text-ink">Open the site ↗</Link>
+          <Link prefetch={false} href="/" className="block rounded-lg px-3 py-2 text-muted hover:bg-line/70 hover:text-ink">Open the site ↗</Link>
           <form action={adminLogout}>
             <button className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-muted hover:bg-bear/15 hover:text-bear">Sign out · {admin.name}</button>
           </form>

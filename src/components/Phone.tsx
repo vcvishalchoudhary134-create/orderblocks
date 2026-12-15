@@ -17,7 +17,7 @@ export function Cross() {
 }
 
 // An iPhone-style frame: metal edge, side buttons, Dynamic Island, status bar and home indicator.
-export function Phone({ src, alt, className, priority, children }: { src: string; alt: string; className: string; priority?: boolean; children?: React.ReactNode }) {
+export function Phone({ src, alt, className, preload, sizes, children }: { src: string; alt: string; className: string; preload?: boolean; sizes: string; children?: React.ReactNode }) {
   const side = "absolute w-[3px] bg-linear-to-b from-[#6b7074] to-[#3a3e41]";
   return (
     <div className={`relative ${className}`}>
@@ -37,7 +37,7 @@ export function Phone({ src, alt, className, priority, children }: { src: string
               </span>
             </div>
             <span aria-hidden className="absolute left-1/2 top-2.5 z-10 h-[27px] w-[92px] -translate-x-1/2 rounded-full bg-black" />
-            <Image src={src} alt={alt} width={780} height={1640} priority={priority} className="aspect-[4/7] w-full object-cover object-top" />
+            <Image src={src} alt={alt} width={780} height={1640} preload={preload} sizes={sizes} className="aspect-[4/7] w-full object-cover object-top" />
             <div aria-hidden className="animate-scan pointer-events-none absolute inset-0">
               <div className="h-16 bg-linear-to-b from-transparent via-accent/25 to-transparent">
                 <div className="relative top-1/2 h-px bg-accent/80" />

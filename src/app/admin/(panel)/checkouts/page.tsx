@@ -74,7 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             return (
               <tr key={p.id}>
                 <td className="whitespace-nowrap">{when(p.created_at)}</td>
-                <td><Link href={`/admin/users/${p.user_id}`} className="hover:text-accent">{p.name}</Link><span className="block text-xs text-muted">{p.email}</span></td>
+                <td><Link prefetch={false} href={`/admin/users/${p.user_id}`} className="hover:text-accent">{p.name}</Link><span className="block text-xs text-muted">{p.email}</span></td>
                 <td>{p.plan ?? "-"}</td>
                 <td className="font-mono">{inr(p.amount)}</td>
                 <td><Chip>{result}</Chip>{p.mode === "test" && <> <Chip tone="warn">TEST</Chip></>}</td>

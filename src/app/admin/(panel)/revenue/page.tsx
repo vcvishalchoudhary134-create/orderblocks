@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         <Block title="Money in per day"><DayChart points={points} label="payments" /></Block>
         <Block title="By plan"><Bars rows={byPlan.map((p) => ({ label: p.plan, value: p.amount, text: `${inr(p.amount)} · ${p.count}` }))} /></Block>
       </div>
-      <Block title="Payments" action={<Link href={hrefWith("/admin/export/payments", s, {})} className="btn-quiet text-sm">Download CSV</Link>}>
+      <Block title="Payments" action={<Link prefetch={false} href={hrefWith("/admin/export/payments", s, {})} className="btn-quiet text-sm">Download CSV</Link>}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-2"><Filter base={BASE} search={s} name="mode" options={MODE} label="Mode" /><Filter base={BASE} search={s} name="status" options={STATUS} /></div>
           <SearchBox search={s} placeholder="Name, email or payment id" keep={["days", "status", "mode"]} />
@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             return (
               <tr key={p.id}>
                 <td className="whitespace-nowrap">{when(p.created_at)}</td>
-                <td><Link href={`/admin/users/${p.user_id}`} className="hover:text-accent">{p.name}</Link><span className="block text-xs text-muted">{p.email}</span></td>
+                <td><Link prefetch={false} href={`/admin/users/${p.user_id}`} className="hover:text-accent">{p.name}</Link><span className="block text-xs text-muted">{p.email}</span></td>
                 <td>{p.plan ?? "-"}<span className="block text-xs text-muted">{p.days} days</span></td>
                 <td className="font-mono">{inr(p.amount)}</td>
                 <td>{p.provider === "razorpay" ? "Razorpay" : "UPI"}{p.mode === "test" && <> <Chip tone="warn">TEST</Chip></>}</td>

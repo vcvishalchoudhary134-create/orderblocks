@@ -39,11 +39,11 @@ export default function FeaturePage({ feature: f }: { feature: Feature }) {
           <div aria-hidden className="animate-glow absolute inset-12 rounded-full bg-bull/20 blur-3xl" />
           {f.wide ? (
             <Image
-              src={f.image} alt={f.alt} width={1440} height={900} priority
+              src={f.image} alt={f.alt} width={1440} height={900} preload sizes="(min-width: 1024px) 50vw, 100vw"
               className="relative rounded-2xl border border-white/10 shadow-[0_40px_80px_-30px_black]"
             />
           ) : (
-            <div className="animate-float relative mx-auto w-[285px]"><Phone src={f.image} alt={f.alt} className="w-full" priority /></div>
+            <div className="animate-float relative mx-auto w-[285px]"><Phone src={f.image} alt={f.alt} className="w-full" preload sizes="265px" /></div>
           )}
         </div>
       </section>

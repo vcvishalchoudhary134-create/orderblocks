@@ -1,5 +1,4 @@
 import { SITE } from "@/content/site";
-import { currentUser } from "@/lib/auth";
 import { planFeatures } from "@/lib/plan-features";
 import { razorpayReady } from "@/lib/razorpay";
 import { allPlans, getSettings } from "@/lib/settings";
@@ -9,7 +8,7 @@ const heading = "font-serif font-bold tracking-tight";
 
 // Every plan with the admin's prices, drawn like the billing page in the app. On the home page and on /pricing.
 export default async function PricingSection({ title = "h2" }: { title?: "h1" | "h2" }) {
-  const [settings, user] = await Promise.all([getSettings(), currentUser()]);
+  const settings = await getSettings();
   const Title = title;
   return (
     <section id="pricing" className="glow-pricing relative px-6 md:px-12 py-24">
@@ -23,7 +22,7 @@ export default async function PricingSection({ title = "h2" }: { title?: "h1" | 
           <div className="mt-12 text-left">
             <Billing
               plans={allPlans(settings)} upi={settings.upi} razorpay={razorpayReady()} current="free" until="" trialUsed={false}
-              payLinks={{}} features={planFeatures()} link={user ? "/checkout" : "/register?next=/checkout"}
+              payLinks={{}} features={planFeatures()} preview
             />
           </div>
           <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-ink/70">

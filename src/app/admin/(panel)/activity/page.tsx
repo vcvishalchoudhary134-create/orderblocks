@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             <tr key={e.id}>
               <td className="whitespace-nowrap">{when(e.created_at)}</td>
               <td><Chip tone={e.kind === "payment_ok" ? "paid" : e.kind === "payment_failed" ? "failed" : e.kind === "admin" ? "warn" : undefined}>{EVENT_NAMES[e.kind] ?? e.kind}</Chip></td>
-              <td>{e.user_id ? <Link href={`/admin/users/${e.user_id}`} className="hover:text-accent">{e.name ?? `#${e.user_id}`}<span className="block text-xs text-muted">{e.email}</span></Link> : "-"}</td>
+              <td>{e.user_id ? <Link prefetch={false} href={`/admin/users/${e.user_id}`} className="hover:text-accent">{e.name ?? `#${e.user_id}`}<span className="block text-xs text-muted">{e.email}</span></Link> : "-"}</td>
               <td className="text-muted">{e.detail || "-"}</td>
               <td className="font-mono">{e.amount ? inr(e.amount) : ""}</td>
             </tr>

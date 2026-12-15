@@ -11,13 +11,13 @@ export default function Desk({ name }: { name: string }) {
       <div aria-hidden className="absolute inset-x-[8%] top-4 h-[55%] rounded-full bg-[#7fd6b0]/15 blur-3xl" />
       <div className="relative flex items-end justify-center gap-2 [perspective:1600px]">
         <Monitor className="hidden w-[25%] origin-right [transform:rotateY(22deg)] md:flex">
-          <Image src="/shots/chart.png" alt="A chart with order-block zones" width={780} height={1640} className="aspect-[4/5] w-full object-cover object-top" />
+          <Image src="/shots/chart.png" alt="A chart with order-block zones" width={780} height={1640} sizes="(min-width: 1100px) 270px, 25vw" className="aspect-[4/5] w-full object-cover object-top" />
         </Monitor>
         <Monitor className="flex w-full md:w-[50%]">
           <LoopVideo src="/shots/dashboard.webm" poster="/shots/dashboard.png" start={5} label={`The ${name} dashboard in use`} />
         </Monitor>
         <Monitor className="hidden w-[25%] origin-left [transform:rotateY(-22deg)] md:flex">
-          <Image src="/shots/board.png" alt="The strongest stocks with their charts" width={780} height={1640} className="aspect-[4/5] w-full object-cover object-top" />
+          <Image src="/shots/board.png" alt="The strongest stocks with their charts" width={780} height={1640} sizes="(min-width: 1100px) 270px, 25vw" className="aspect-[4/5] w-full object-cover object-top" />
         </Monitor>
       </div>
       {/* Desk edge */}
@@ -28,6 +28,7 @@ export default function Desk({ name }: { name: string }) {
         alt=""
         width={900}
         height={759}
+        sizes="(min-width: 1100px) 440px, 52vw" loading="eager"
         className="absolute bottom-0 left-1/2 w-[52%] max-w-[480px] -translate-x-1/2 md:w-[40%]"
         style={{ maskImage: FADE_BOTTOM, WebkitMaskImage: FADE_BOTTOM }}
       />

@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           {list.rows.map((u) => (
             <tr key={u.id}>
               <td>
-                <Link href={`/admin/users/${u.id}`} className="font-medium hover:text-accent">{u.name}</Link>
+                <Link prefetch={false} href={`/admin/users/${u.id}`} className="font-medium hover:text-accent">{u.name}</Link>
                 {u.blocked ? <b className="ml-1 text-xs text-bear">blocked</b> : null}
                 <span className="block text-xs text-muted">{u.email}</span>
               </td>
@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
               <td className="whitespace-nowrap">{when(u.created_at)}</td>
               <td>
                 <div className="flex items-center justify-end gap-1.5">
-                  <Link href={`/admin/users/${u.id}`} className="btn-quiet text-xs">Open</Link>
+                  <Link prefetch={false} href={`/admin/users/${u.id}`} className="btn-quiet text-xs">Open</Link>
                   <UserActions user={{ id: u.id, name: u.name, email: u.email, paid_until: u.paid_until, plus_until: u.plus_until, paid: u.payments > 0, admin: u.role === "admin" }} />
                 </div>
               </td>

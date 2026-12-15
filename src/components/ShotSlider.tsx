@@ -18,7 +18,7 @@ export default function ShotSlider({ slides }: { slides: { src: string; title: s
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_100px_-40px_black,0_0_80px_-50px_var(--accent)]">
         {slides.map((s, i) => (
           <Image
-            key={s.src} src={s.src} alt={s.title} fill sizes="(min-width: 1024px) 560px, 0px" priority={i === 0}
+            key={s.src} src={s.src} alt={s.title} fill sizes="(min-width: 1024px) 560px, 0px" preload={i === 0}
             className={`object-cover object-top transition-opacity duration-700 ${i === at ? "opacity-100" : "opacity-0"}`}
           />
         ))}

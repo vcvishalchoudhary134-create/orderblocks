@@ -198,7 +198,8 @@ export async function submitReview(_: Message, form: FormData): Promise<Message>
      ON CONFLICT (user_id) DO UPDATE SET text = excluded.text, approved = 0, created_at = excluded.created_at`,
     user.id, review, Date.now(),
   );
-  revalidatePath("/admin");
+  // A changed review waits for approval again, so the public pages must drop the old one.
+  revalidatePath("/", "layout");
   return { ok: true, text: "Thank you. It will appear after we have read it." };
 }
 
@@ -276,7 +277,7 @@ export async function editUser(_: Message, form: FormData): Promise<Message> {
   await run("UPDATE users SET name = ?, email = ?, paid_until = ?, plus_until = ? WHERE id = ?", name, email, paid, plus, id);
   const changed = [name !== user.name && "name", email !== user.email && "email", paid !== user.paid_until && "Pro date", plus !== user.plus_until && "Telegram plan date"].filter(Boolean);
   if (changed.length) await track("admin", id, `Edited ${changed.join(", ")} (by ${admin.name})`);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout"); // their review may be on the public pages
   return { ok: true, text: "Saved." };
 }
 
@@ -301,7 +302,7 @@ export async function deleteUser(_: Message, form: FormData): Promise<Message> {
   }
   await run("DELETE FROM users WHERE id = ?", id);
   await track("admin", null, `Deleted account #${id} (by ${admin.name})`);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
   return { ok: true, text: "Deleted." };
 }
 

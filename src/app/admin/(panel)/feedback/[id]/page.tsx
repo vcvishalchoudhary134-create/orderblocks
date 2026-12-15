@@ -19,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const open = t.status === "open";
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/admin/feedback" className="text-muted hover:text-ink">← Feedback and tickets</Link></p>
+      <p className="mb-2 text-sm"><Link prefetch={false} href="/admin/feedback" className="text-muted hover:text-ink">← Feedback and tickets</Link></p>
       <Head title={`Ticket #OB-${t.id}`} text={`${t.name} · ${t.email}`} />
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <TicketChat ticket={t.id} side="admin" messages={messages} closed={!open} them={t.name} />
@@ -34,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <input type="hidden" name="status" value={open ? "closed" : "open"} />
             <button className="btn-quiet w-full">{open ? "Mark solved and close" : "Reopen ticket"}</button>
           </form>
-          <Link href={`/admin/users/${t.user_id}`} className="block text-center text-xs text-accent">Open {t.name}&apos;s account →</Link>
+          <Link prefetch={false} href={`/admin/users/${t.user_id}`} className="block text-center text-xs text-accent">Open {t.name}&apos;s account →</Link>
           <p className="text-xs text-muted">The user sees your replies as “OrderBlocks team”, with a red dot on their bell.</p>
         </aside>
       </div>

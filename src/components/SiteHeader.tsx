@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { POSTS } from "@/content/posts";
 import Logo from "./Logo";
+import SignedIn from "./SignedIn";
 
 type Item = { label: string; href: string; text: string; icon: string };
 
@@ -59,11 +60,11 @@ const QUICK = [
 
 // Menus open on hover and on keyboard focus, so they need no JavaScript.
 // Signed in: a Dashboard button instead of "Log in" and "Sign up".
-export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
+export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-black/40 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1560px] items-center gap-8 px-4">
-        <Link href="/" className="shrink-0"><Logo /></Link>
+        <Link prefetch={false} href="/" className="shrink-0"><Logo /></Link>
         <nav aria-label="Main" className="hidden items-center gap-1 text-sm lg:flex">
           {MENUS.map((menu) => (
             <div key={menu.label} className="group relative">
@@ -75,7 +76,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
                 <ul className={`grid rounded-xl border border-white/10 bg-[#0e1418] p-2 shadow-[0_30px_80px_-20px_black] ${menu.wide ? "w-[680px] grid-cols-2" : "w-[340px]"}`}>
                   {menu.items.map((item) => (
                     <li key={item.href}>
-                      <Link href={item.href} className="flex gap-3 rounded-lg p-3 transition-colors hover:bg-white/[0.06]">
+                      <Link prefetch={false} href={item.href} className="flex gap-3 rounded-lg p-3 transition-colors hover:bg-white/[0.06]">
                         <Icon d={item.icon} />
                         <span>
                           <span className="block font-medium text-ink">{item.label}</span>
@@ -89,18 +90,18 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
             </div>
           ))}
           {LINKS.map(([label, href]) => (
-            <Link key={href} href={href} className="rounded-md px-3 py-2 font-medium text-ink/85 transition-colors hover:text-ink">{label}</Link>
+            <Link prefetch={false} key={href} href={href} className="rounded-md px-3 py-2 font-medium text-ink/85 transition-colors hover:text-ink">{label}</Link>
           ))}
         </nav>
         <span className="ml-auto flex items-center gap-4">
-          {signedIn ? (
-            <Link href="/app/home" className="btn px-5 py-2 text-sm">Dashboard</Link>
-          ) : (
-            <>
-              <Link href="/login" className="btn-ghost hidden px-5 py-2 text-sm sm:inline-flex">Log in</Link>
-              <Link href="/register" className="btn px-5 py-2 text-sm">Sign up</Link>
-            </>
-          )}
+          <SignedIn
+            otherwise={<>
+              <Link prefetch={false} href="/login" className="btn-ghost hidden px-5 py-2 text-sm sm:inline-flex">Log in</Link>
+              <Link prefetch={false} href="/register" className="btn px-5 py-2 text-sm">Sign up</Link>
+            </>}
+          >
+            <Link prefetch={false} href="/app/home" className="btn px-5 py-2 text-sm">Dashboard</Link>
+          </SignedIn>
           <details className="group relative lg:hidden">
             <summary aria-label="Menu" className="grid size-9 cursor-pointer list-none place-items-center rounded-md border border-line">
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.6" /></svg>
@@ -109,11 +110,14 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
               {MENUS.map((menu) => (
                 <div key={menu.label} className="mb-2">
                   <p className="px-2 py-1 text-xs uppercase tracking-wider text-muted">{menu.label}</p>
-                  {menu.items.map((item) => <Link key={item.href} href={item.href} className="block rounded-md px-2 py-2 hover:bg-line/50">{item.label}</Link>)}
+                  {menu.items.map((item) => <Link prefetch={false} key={item.href} href={item.href} className="block rounded-md px-2 py-2 hover:bg-line/50">{item.label}</Link>)}
                 </div>
               ))}
               <div className="border-t border-line pt-2">
-                {[...LINKS, ...(signedIn ? [["Dashboard", "/app/home"]] : [["Sign in", "/login"]])].map(([label, href]) => <Link key={href} href={href} className="block rounded-md px-2 py-2 hover:bg-line/50">{label}</Link>)}
+                {LINKS.map(([label, href]) => <Link prefetch={false} key={href} href={href} className="block rounded-md px-2 py-2 hover:bg-line/50">{label}</Link>)}
+                <SignedIn otherwise={<Link prefetch={false} href="/login" className="block rounded-md px-2 py-2 hover:bg-line/50">Sign in</Link>}>
+                  <Link prefetch={false} href="/app/home" className="block rounded-md px-2 py-2 hover:bg-line/50">Dashboard</Link>
+                </SignedIn>
               </div>
             </nav>
           </details>
@@ -123,7 +127,7 @@ export default function SiteHeader({ signedIn }: { signedIn: boolean }) {
         <ul className="mx-auto flex max-w-[1560px] items-center gap-1 overflow-x-auto px-4 text-[13px] [scrollbar-width:none]">
           {QUICK.map(([label, href]) => (
             <li key={href} className="shrink-0">
-              <Link href={href} className="block whitespace-nowrap rounded-md px-3 py-2 text-ink/75 transition-colors hover:bg-white/5 hover:text-accent">{label}</Link>
+              <Link prefetch={false} href={href} className="block whitespace-nowrap rounded-md px-3 py-2 text-ink/75 transition-colors hover:bg-white/5 hover:text-accent">{label}</Link>
             </li>
           ))}
         </ul>

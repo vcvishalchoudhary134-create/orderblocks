@@ -98,7 +98,7 @@ export function Filter({ base, search, name, options, label }: { base: string; s
       {options.map(([value, text], i) => {
         const on = current === String(value) || (!current && i === 0);
         return (
-          <Link key={String(value)} href={hrefWith(base, search, { [name]: String(value), page: "" })} aria-current={on ? "true" : undefined}
+          <Link prefetch={false} key={String(value)} href={hrefWith(base, search, { [name]: String(value), page: "" })} aria-current={on ? "true" : undefined}
             className={`rounded-full border px-3 py-1 transition-colors ${on ? "border-accent bg-accent/15 text-accent" : "border-line text-muted hover:text-ink"}`}>
             {text}
           </Link>
@@ -130,11 +130,11 @@ export function Pager({ base, search, page, pages, total, per, pageKey = "page",
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs">Rows</span>
         {PER_PAGE.map((n) => (
-          <Link key={n} href={hrefWith(base, search, { [perKey]: n === 25 ? "" : String(n), [pageKey]: "" })} aria-current={n === per ? "true" : undefined}
+          <Link prefetch={false} key={n} href={hrefWith(base, search, { [perKey]: n === 25 ? "" : String(n), [pageKey]: "" })} aria-current={n === per ? "true" : undefined}
             className={`rounded-full px-2 py-0.5 text-xs ${n === per ? "bg-accent/15 text-accent" : "hover:text-ink"}`}>{n}</Link>
         ))}
-        {page > 1 ? <Link className={`${btn} hover:text-ink`} href={hrefWith(base, search, { [pageKey]: String(Math.min(page, pages) - 1) })}>← Prev</Link> : <span className={`${btn} opacity-40`}>← Prev</span>}
-        {page < pages ? <Link className={`${btn} hover:text-ink`} href={hrefWith(base, search, { [pageKey]: String(page + 1) })}>Next →</Link> : <span className={`${btn} opacity-40`}>Next →</span>}
+        {page > 1 ? <Link prefetch={false} className={`${btn} hover:text-ink`} href={hrefWith(base, search, { [pageKey]: String(Math.min(page, pages) - 1) })}>← Prev</Link> : <span className={`${btn} opacity-40`}>← Prev</span>}
+        {page < pages ? <Link prefetch={false} className={`${btn} hover:text-ink`} href={hrefWith(base, search, { [pageKey]: String(page + 1) })}>Next →</Link> : <span className={`${btn} opacity-40`}>Next →</span>}
       </div>
     </div>
   );

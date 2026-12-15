@@ -75,7 +75,7 @@ export default function SiteFooter() {
             <ul className="mt-5 space-y-3 text-[15px]">
               {links.map(([label, href]) => (
                 <li key={href}>
-                  <Link href={href} className="text-ink/70 transition-colors hover:text-ink">{label}</Link>
+                  <Link prefetch={false} href={href} className="text-ink/70 transition-colors hover:text-ink">{label}</Link>
                 </li>
               ))}
               {title === "Legal" && <li><CookieSettingsLink className="text-ink/70 transition-colors hover:text-ink" /></li>}

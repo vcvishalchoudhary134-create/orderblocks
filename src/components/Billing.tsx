@@ -7,6 +7,7 @@ import { submitPayment, type Message } from "@/app/actions";
 import type { Plan } from "@/lib/settings";
 import ActionForm from "./ActionForm";
 import { payWithRazorpay } from "./razorpay";
+import { useSignedIn } from "./SignedIn";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 type Current = "free" | "pro" | "plus";
@@ -23,8 +24,8 @@ const Icon = ({ d }: { d: string }) => (
 // Three paid plans in the style of a billing page: a one-time Starter week, Pro (the main plan) and Pro + Telegram,
 // with a monthly/yearly switch. With Razorpay keys set, Pay opens Razorpay Checkout (UPI, cards, netbanking) and the plan
 // starts as soon as the payment is confirmed. Without them, payment is manual: UPI plus a reference an admin checks.
-// On the public pricing section `link` is set: the buttons lead there (sign up, or the billing page) instead of paying.
-export default function Billing({ plans, upi, razorpay, current, until, trialUsed, wanted, payLinks, features, link }: {
+// On the public pricing section (`preview`) the buttons lead to sign-up, or to the billing page, instead of paying.
+export default function Billing({ plans, upi, razorpay, current, until, trialUsed, wanted, payLinks, features, preview }: {
   plans: Plan[];
   upi: string;
   razorpay: boolean;
@@ -34,8 +35,10 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
   wanted?: string;
   payLinks: Record<string, string>;
   features: { trial: string[]; pro: string[]; plus: string[] };
-  link?: string;
+  preview?: boolean;
 }) {
+  const signedIn = useSignedIn();
+  const link = preview ? (signedIn ? "/checkout" : "/register?next=/checkout") : undefined;
   const by = (id: string) => plans.find((p) => p.id === id)!;
   const [cycle, setCycle] = useState<"monthly" | "yearly">(wanted?.endsWith("yearly") ? "yearly" : "monthly");
   const [chosen, setChosen] = useState<Plan | null>(null);

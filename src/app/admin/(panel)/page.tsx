@@ -38,24 +38,24 @@ export default async function Page() {
       ]} />
 
       <div className="grid gap-x-6 xl:grid-cols-2">
-        <Block title="Latest payments" action={<Link href="/admin/revenue" className="text-sm text-accent">All payments →</Link>}>
+        <Block title="Latest payments" action={<Link prefetch={false} href="/admin/revenue" className="text-sm text-accent">All payments →</Link>}>
           <Table head={["When", "User", "Plan", "Amount"]} empty={!pays.rows.length && "No payments yet."}>
             {pays.rows.map((p) => (
               <tr key={p.id}>
                 <td className="whitespace-nowrap">{when(p.created_at)}</td>
-                <td><Link href={`/admin/users/${p.user_id}`} className="hover:text-accent">{p.name}</Link><span className="block text-xs text-muted">{p.email}</span></td>
+                <td><Link prefetch={false} href={`/admin/users/${p.user_id}`} className="hover:text-accent">{p.name}</Link><span className="block text-xs text-muted">{p.email}</span></td>
                 <td>{p.plan ?? `${p.days} days`}</td>
                 <td className="font-mono text-bull">{inr(p.amount)}{p.mode === "test" && <> <Chip tone="warn">TEST</Chip></>}</td>
               </tr>
             ))}
           </Table>
         </Block>
-        <Block title="Newest accounts" action={<Link href="/admin/users" className="text-sm text-accent">All users →</Link>}>
+        <Block title="Newest accounts" action={<Link prefetch={false} href="/admin/users" className="text-sm text-accent">All users →</Link>}>
           <Table head={["Joined", "User", "Last seen", "Status"]} empty={!fresh.rows.length && "No accounts yet."}>
             {fresh.rows.map((u) => (
               <tr key={u.id}>
                 <td className="whitespace-nowrap">{when(u.created_at)}</td>
-                <td><Link href={`/admin/users/${u.id}`} className="hover:text-accent">{u.name}</Link><span className="block text-xs text-muted">{u.email}</span></td>
+                <td><Link prefetch={false} href={`/admin/users/${u.id}`} className="hover:text-accent">{u.name}</Link><span className="block text-xs text-muted">{u.email}</span></td>
                 <td className="whitespace-nowrap">{ago(u.last_seen)}</td>
                 <td>{u.paid_total ? <Chip tone="paid">paid {inr(u.paid_total)}</Chip> : u.onboarding ? <Chip tone="warn">at checkout</Chip> : <Chip>onboarding</Chip>}</td>
               </tr>
@@ -64,13 +64,13 @@ export default async function Page() {
         </Block>
       </div>
 
-      <Block title="Latest activity" action={<Link href="/admin/activity" className="text-sm text-accent">Full log →</Link>}>
+      <Block title="Latest activity" action={<Link prefetch={false} href="/admin/activity" className="text-sm text-accent">Full log →</Link>}>
         <Table head={["When", "What", "Who", "Detail"]} empty={!events.length && "Nothing recorded yet. Sign-ups, logins, checkouts and payments appear here."}>
           {events.map((e) => (
             <tr key={e.id}>
               <td className="whitespace-nowrap">{when(e.created_at)}</td>
               <td><Chip tone={e.kind === "payment_ok" ? "paid" : e.kind === "payment_failed" ? "failed" : undefined}>{EVENT_NAMES[e.kind] ?? e.kind}</Chip></td>
-              <td>{e.user_id ? <Link href={`/admin/users/${e.user_id}`} className="hover:text-accent">{e.name ?? `#${e.user_id}`}</Link> : "-"}</td>
+              <td>{e.user_id ? <Link prefetch={false} href={`/admin/users/${e.user_id}`} className="hover:text-accent">{e.name ?? `#${e.user_id}`}</Link> : "-"}</td>
               <td className="text-muted">{e.detail}{e.amount ? ` · ${inr(e.amount)}` : ""}</td>
             </tr>
           ))}

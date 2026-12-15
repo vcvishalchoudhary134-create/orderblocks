@@ -15,7 +15,6 @@ const FAQ = [
   ["Do you pay for reviews?", "No. Nobody is paid or given a discount for a review."],
   ["Do reviews show trading results?", "We do not publish profit claims. Results depend on the trader, not on a tool."],
 ] as const;
-export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const reviews = await all<{ id: number; name: string; text: string }>(

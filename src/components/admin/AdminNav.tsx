@@ -38,7 +38,7 @@ export default function AdminNav({ badges = {} }: { badges?: Badges }) {
       {SECTIONS.map(([name, href]) => {
         const on = href === "/admin" ? path === href : path.startsWith(href);
         return (
-          <Link key={href} href={href} aria-current={on ? "page" : undefined}
+          <Link prefetch={false} key={href} href={href} aria-current={on ? "page" : undefined}
             className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-line/70 hover:text-ink aria-[current]:bg-accent/15 aria-[current]:text-accent">
             {name}
             <Badge name={name} n={badges[name]} />
@@ -57,7 +57,7 @@ export function AdminTabs({ badges = {} }: { badges?: Badges }) {
       {SECTIONS.map(([name, href]) => {
         const on = href === "/admin" ? path === href : path.startsWith(href);
         return (
-          <Link key={href} href={href} className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent/15 text-accent" : "border-line text-muted"}`}>{name}<Badge name={name} n={badges[name]} /></Link>
+          <Link prefetch={false} key={href} href={href} className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm ${on ? "border-accent bg-accent/15 text-accent" : "border-line text-muted"}`}>{name}<Badge name={name} n={badges[name]} /></Link>
         );
       })}
     </nav>

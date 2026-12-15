@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                     <input type="hidden" name="status" value={n.status === "open" ? "closed" : "open"} />
                     <span className={n.status === "open" ? "text-amber-300" : "text-bull"}>{n.status === "open" ? "Open" : "Closed"}</span>
                     <button className="btn-quiet">{n.status === "open" ? "Close ticket" : "Reopen"}</button>
-                    <Link href={`/admin/feedback/${n.id}`} className={`relative rounded-full px-3 py-1 text-xs font-semibold ${n.admin_unread ? "bg-accent text-page" : "border border-accent/40 text-accent hover:bg-accent/10"}`}>
+                    <Link prefetch={false} href={`/admin/feedback/${n.id}`} className={`relative rounded-full px-3 py-1 text-xs font-semibold ${n.admin_unread ? "bg-accent text-page" : "border border-accent/40 text-accent hover:bg-accent/10"}`}>
                       {n.admin_unread ? "New message · Reply" : n.replies ? `Chat · ${n.replies}` : "Reply"}
                     </Link>
                   </form>

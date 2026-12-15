@@ -1,14 +1,14 @@
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { currentUser } from "@/lib/auth";
 import { banner, getSettings } from "@/lib/settings";
 
-// The banner and prices come from the admin dashboard, so these pages are built per request.
-export const dynamic = "force-dynamic";
+// Built once and served from the CDN, then refreshed at most daily. Saving the settings or a review in the admin
+// panel refreshes them at once (revalidatePath). Nothing here may read cookies: that would undo the caching.
+export const revalidate = 86400;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [promo, user] = await Promise.all([getSettings().then(banner), currentUser()]);
+  const promo = banner(await getSettings());
   return (
     <>
       {/* React moves this into <head>: lets feed readers and agents find the blog feed. */}
@@ -19,7 +19,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           {promo.text} <span className="font-semibold underline underline-offset-4 group-hover:no-underline">Learn more</span>
         </Link>
       )}
-      <SiteHeader signedIn={!!user} />
+      <SiteHeader />
       <main className="min-h-[60vh]">{children}</main>
       <SiteFooter />
     </>

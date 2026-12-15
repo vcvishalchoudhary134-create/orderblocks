@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const logins = counts.login ?? 0;
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/admin/users" className="text-muted hover:text-ink">← Users</Link></p>
+      <p className="mb-2 text-sm"><Link prefetch={false} href="/admin/users" className="text-muted hover:text-ink">← Users</Link></p>
       <Head title={u.name} text={`${u.email} · account #${u.id}${u.role === "admin" ? " · admin" : ""}${u.blocked ? " · blocked" : ""}`} />
       <Kpis items={[
         ["Paid in all", inr(u.paid_total), `${u.payments} live payments`, u.paid_total ? "good" : undefined],
@@ -61,7 +61,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           ) : <p className="text-sm text-muted">Not finished yet{u.draft_step !== null ? `: stopped on step ${u.draft_step + 1}` : ""}.</p>}
         </Block>
       </div>
-      <Block title={`Payments (${payCount})`} action={payCount > USER_PAYMENTS && <Link href={`/admin/revenue?days=0&mode=all&q=${encodeURIComponent(u.email)}`} className="text-sm text-accent">All {payCount} →</Link>}>
+      <Block title={`Payments (${payCount})`} action={payCount > USER_PAYMENTS && <Link prefetch={false} href={`/admin/revenue?days=0&mode=all&q=${encodeURIComponent(u.email)}`} className="text-sm text-accent">All {payCount} →</Link>}>
         <Table head={["When", "Plan", "Amount", "How", "Reference", "Result"]} empty={!pays.length && "No payments or checkouts yet."}>
           {pays.map((p) => (
             <tr key={p.id}>
