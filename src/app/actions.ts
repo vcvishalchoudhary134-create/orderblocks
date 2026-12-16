@@ -48,6 +48,9 @@ export async function register(_: Message, form: FormData): Promise<Message> {
     options: { data: { name }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(nextPath(form))}` },
   });
   if (error) return fail(error.code === "user_already_exists" ? "An account with this email already exists. Sign in instead." : error.message);
+  // For an email that already has a confirmed account, Supabase reports no error and sends no email: it returns a
+  // stand-in user without identities. Saying "we sent a link" would leave the person waiting for nothing.
+  if (data.user && !data.user.identities?.length) return fail("An account with this email already exists. Sign in instead, or use Forgot password.");
   if (data.user) await track("signup", await idOf(data.user.id), "email");
   // With email confirmation on, there is no session until the link in the email is opened.
   if (!data.session) return { ok: true, text: `Almost done. We sent a link to ${email}. Open it to confirm your email, then you're in.` };

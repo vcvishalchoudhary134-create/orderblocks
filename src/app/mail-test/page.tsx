@@ -39,7 +39,7 @@ export default async function Page() {
           <ActionForm action={sendTest} button="Send Supabase test"><input type="hidden" name="how" value="supabase" /></ActionForm>
         </section>
       </div>
-      <p className="mt-3 text-sm text-muted">Both go only to the site&apos;s contact email. One a minute.</p>
+      <p className="mt-3 text-sm text-muted">Both go only to the owner&apos;s test address (vc…132@gmail.com). One a minute.</p>
 
       <h2 className="mt-10 text-xl font-semibold">Settings</h2>
       <p className={`mt-1 text-sm ${missing.length || !db ? "text-bear" : "text-bull"}`}>

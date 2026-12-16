@@ -7,12 +7,11 @@ import { authClient } from "@/lib/supabase";
 import { open } from "./open";
 import { sendBySmtp } from "./smtp";
 
-// TEMPORARY. The page is public, so the recipient is always CONTACT_EMAIL, and all visitors together get
+// TEMPORARY. The page is public, so the recipient is always the address below, and all visitors together get
 // one email a minute and 20 a day.
 export async function sendTest(_: Message, form: FormData): Promise<Message> {
   if (!open()) return { ok: false, text: "This test page has closed." };
-  const to = (process.env.CONTACT_EMAIL ?? "").trim();
-  if (!/^[^\s@<>]+@[^\s@<>]+$/.test(to)) return { ok: false, text: "CONTACT_EMAIL is missing or not an email address." };
+  const to = "vcvishalchoudhary132@gmail.com";
   const how = form.get("how") === "supabase" ? "supabase" : "smtp";
   await eventsReady();
   const used = await get<{ minute: number; day: number }>(
