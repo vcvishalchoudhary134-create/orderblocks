@@ -1,5 +1,6 @@
 import { all, get } from "./db";
 import { eventsReady } from "./events";
+import { PLAN_STEP } from "./onboarding";
 
 // Numbers and lists for the admin pages. Amounts are in rupees, times in milliseconds.
 
@@ -45,6 +46,10 @@ export async function dbLatency() {
   }
 }
 
+// Finished onboarding: the questions answered and a plan paid for or given, now or earlier (users as u).
+const ONBOARDED = `(u.role = 'admin' OR (u.onboarding IS NOT NULL AND (u.paid_until > 0 OR u.plus_until > 0
+  OR EXISTS (SELECT 1 FROM payments p WHERE p.user_id = u.id AND p.status = 'approved' AND p.mode = 'live'))))`;
+
 export async function overview() {
   await eventsReady();
   const now = Date.now();
@@ -59,7 +64,7 @@ export async function overview() {
       (SELECT COUNT(*) FROM users WHERE last_seen >= ?)::int active_24h,
       (SELECT COUNT(*) FROM users WHERE paid_until > ? OR plus_until > ?)::int paying,
       (SELECT COUNT(DISTINCT user_id) FROM payments WHERE status = 'approved' AND mode = 'live')::int ever_paid,
-      (SELECT COUNT(*) FROM users WHERE onboarding IS NOT NULL)::int onboarded,
+      (SELECT COUNT(*) FROM users u WHERE ${ONBOARDED})::int onboarded,
       (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'approved' AND mode = 'live')::int revenue_all,
       (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'approved' AND mode = 'live' AND created_at >= ?)::int revenue_today,
       (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'approved' AND mode = 'live' AND created_at >= ?)::int revenue_month,
@@ -144,17 +149,14 @@ export async function checkoutFunnel(since: number, mode = "live") {
 }
 
 // Where people stop in the welcome questions: the step their saved draft is on, for those who have not finished.
+// Accounts from before 17 Dec 2026 can have their answers saved without a payment: they stopped on the plan step.
 export async function onboardingDropoff() {
   const rows = await all<{ step: number | null; n: number }>(
-    `SELECT (s.value::json->>'step')::int step, COUNT(*)::int n FROM users u
+    `SELECT CASE WHEN u.onboarding IS NOT NULL THEN ${PLAN_STEP} ELSE (s.value::json->>'step')::int END step, COUNT(*)::int n FROM users u
      LEFT JOIN user_store s ON s.user_id = u.id AND s.key = 'onboarding-draft'
-     WHERE u.onboarding IS NULL AND u.role <> 'admin' GROUP BY 1 ORDER BY 1 NULLS FIRST`,
+     WHERE NOT ${ONBOARDED} GROUP BY 1 ORDER BY 1 NULLS FIRST`,
   );
-  const unpaid = (await get<{ n: number }>(
-    `SELECT COUNT(*)::int n FROM users WHERE onboarding IS NOT NULL AND role <> 'admin' AND paid_until <= ? AND plus_until <= ?
-     AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.user_id = users.id AND p.status = 'approved' AND p.mode = 'live')`, Date.now(), Date.now(),
-  ))!.n;
-  return { rows, unpaid };
+  return { rows, unpaid: rows.find((r) => r.step === PLAN_STEP)?.n ?? 0 };
 }
 
 export type UserRow = {
@@ -189,8 +191,9 @@ export const USER_PAYMENTS = 20;
 
 export async function userDetail(id: number) {
   await eventsReady();
-  const user = await get<UserRow & { telegram_id: number | null }>(
-    `SELECT u.*, (SELECT (s.value::json->>'step')::int FROM user_store s WHERE s.user_id = u.id AND s.key = 'onboarding-draft') draft_step,
+  const user = await get<UserRow & { telegram_id: number | null; draft: string | null }>(
+    `SELECT u.*, (SELECT s.value FROM user_store s WHERE s.user_id = u.id AND s.key = 'onboarding-draft') draft,
+        (SELECT (s.value::json->>'step')::int FROM user_store s WHERE s.user_id = u.id AND s.key = 'onboarding-draft') draft_step,
        (SELECT COALESCE(SUM(amount), 0)::int FROM payments p WHERE p.user_id = u.id AND p.status = 'approved' AND p.mode = 'live') paid_total,
        (SELECT COUNT(*)::int FROM payments p WHERE p.user_id = u.id AND p.status = 'approved' AND p.mode = 'live') payments
      FROM users u WHERE u.id = ?`, id,

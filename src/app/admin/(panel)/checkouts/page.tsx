@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         ["Failed", t.failed, "card or UPI declined", t.failed ? "bad" : undefined],
         ["Left unpaid", t.left, "closed Razorpay", t.left ? "warn" : undefined],
         ["Conversion", rate(t.paid, t.opened), "opened → paid"],
-        ["Onboarded, never paid", drop.unpaid, "all time", drop.unpaid ? "warn" : undefined],
+        ["Reached payment, not paid", drop.unpaid, "all time", drop.unpaid ? "warn" : undefined],
       ]} />
       <div className="grid gap-x-6 xl:grid-cols-2">
         <Block title="By plan">
@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           </Table>
         </Block>
         <Block title={`Stopped during onboarding (${stuck})`}>
-          <p className="mb-3 text-sm text-muted">People who signed up but have not finished the welcome questions, by the step they stopped on.</p>
+          <p className="mb-3 text-sm text-muted">People who signed up but have not finished, by the step they stopped on. Onboarding is finished once the plan is paid.</p>
           <Table head={["Step", "People"]} empty={!drop.rows.length && "Nobody is stuck in onboarding."}>
             {drop.rows.map((r) => (
               <tr key={String(r.step)}><td>{r.step === null ? "Not started" : `${r.step + 1}. ${STEPS[r.step] ?? "?"}`}</td><td>{r.n}</td></tr>

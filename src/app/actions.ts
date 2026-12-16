@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { currentUser, isPaid, requireAdmin, requireUser, viewedUser } from "@/lib/auth";
 import { get, run, transaction } from "@/lib/db";
 import { checkPassword } from "@/lib/password";
+import { cleanAnswers, completeOnboarding, PLAN_STEP, saveOnboarding } from "@/lib/onboarding";
 import { activateOrder, extend } from "@/lib/payments";
 import { createOrder, paymentMode, razorpayKeyId, razorpayReady } from "@/lib/razorpay";
 import { adminClient, authClient } from "@/lib/supabase";
@@ -213,7 +214,7 @@ export async function decidePayment(form: FormData) {
   const id = Number(form.get("id"));
   const approve = form.get("decision") === "approve";
   const plans = allPlans(await getSettings());
-  await transaction(async (db) => {
+  const started = await transaction(async (db) => {
     // FOR UPDATE: two clicks at once cannot both approve it.
     const payment = await db.get<{ user_id: number; days: number; plan: string | null }>(
       "SELECT user_id, days, plan FROM payments WHERE id = ? AND status = 'pending' FOR UPDATE", id,
@@ -221,8 +222,11 @@ export async function decidePayment(form: FormData) {
     if (!payment) return;
     await db.run("UPDATE payments SET status = ? WHERE id = ?", approve ? "approved" : "rejected", id);
     await track("admin", payment.user_id, `${approve ? "Approved" : "Rejected"} UPI payment #${id}`);
-    if (approve) await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db);
+    if (!approve) return;
+    await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db);
+    return payment.user_id;
   });
+  if (started) await completeOnboarding(started);
   revalidatePath("/admin");
 }
 
@@ -233,6 +237,7 @@ export async function changeUser(form: FormData) {
   if (change === "month") await extend(id, 30);
   if (change === "year") await extend(id, 365);
   if (change === "plus") await extend(id, 30, true);
+  if (change === "month" || change === "year" || change === "plus") await completeOnboarding(id);
   if (change === "end") await run("UPDATE users SET paid_until = 0, plus_until = 0 WHERE id = ?", id);
   if (change === "block" || change === "unblock") {
     const block = change === "block";
@@ -312,6 +317,13 @@ export async function deleteUser(_: Message, form: FormData): Promise<Message> {
 }
 
 // A feature idea, an issue or a rating. An issue, or a "bad" verdict, opens a ticket.
+// The "Suggest a feature" popup was closed or used: it is not shown to this account again.
+export async function suggestSeen() {
+  const user = (await viewedUser()) ? null : await currentUser();
+  if (!user) return;
+  await run("INSERT INTO user_store (user_id, key, value, updated_at) VALUES (?, 'suggest-seen', '1', ?) ON CONFLICT DO NOTHING", user.id, Date.now());
+}
+
 export async function sendFeedback(_: Message, form: FormData): Promise<Message> {
   const user = await requireUser("/app/home");
   const kind = ["feature", "issue", "general"].includes(text(form, "kind")) ? text(form, "kind") : "general";
@@ -428,28 +440,19 @@ export async function saveOnboardingDraft(draft: { step: number; answers: Answer
 // one, this returns "pay" and the page opens Razorpay in place, then calls this again once the plan is active.
 export async function finishOnboarding(answers: Answers): Promise<"pay"> {
   const user = await requireUser("/app/welcome");
-  const pay = !isPaid(user) && razorpayReady();
-  const { INSTRUMENTS } = await import("@/lib/universe");
-  const list = (v: unknown, max = 10) => (Array.isArray(v) ? v.map(String).slice(0, max) : []);
-  const clean: Answers = {
-    experience: String(answers.experience ?? "").slice(0, 40),
-    markets: list(answers.markets),
-    style: String(answers.style ?? "").slice(0, 40),
-    goals: list(answers.goals),
-    watch: list(answers.watch, 30).filter((s) => INSTRUMENTS.some((i) => i.symbol === s)),
-    alerts: list(answers.alerts),
-    plan: ["trial", "monthly", "yearly"].includes(answers.plan) ? answers.plan : "monthly",
-  };
-  await transaction(async (db) => {
-    await db.run("UPDATE users SET onboarding = ? WHERE id = ?", JSON.stringify(clean), user.id);
-    for (const symbol of clean.watch) await db.run("INSERT INTO watchlist (user_id, symbol) VALUES (?, ?) ON CONFLICT DO NOTHING", user.id, symbol);
-    // Still on the plan step until it is paid, so a refresh must open the same step.
-    if (!pay) await db.run("DELETE FROM user_store WHERE user_id = ? AND key = 'onboarding-draft'", user.id);
-  });
-  // Once per person, not again for each payment attempt.
-  if (!user.onboarding) await track("onboarding_done", user.id, `Chose ${clean.plan}; ${clean.experience || "no experience given"}`);
-  if (pay) return "pay";
-  redirect(isPaid(user) ? "/app/home" : `/checkout?plan=${clean.plan}`);
+  const clean = cleanAnswers(answers);
+  if (isPaid(user)) {
+    await saveOnboarding(user.id, clean);
+    redirect("/app/home");
+  }
+  // Not finished until it is paid: the answers wait as the draft, on the plan step, so a refresh opens the same step.
+  await run(
+    `INSERT INTO user_store (user_id, key, value, updated_at) VALUES (?, 'onboarding-draft', ?, ?)
+     ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    user.id, JSON.stringify({ step: PLAN_STEP, answers: clean }), Date.now(),
+  );
+  if (razorpayReady()) return "pay";
+  redirect(`/checkout?plan=${clean.plan}`);
 }
 
 // Admin: empties the issues list (it also clears itself after 7 days).

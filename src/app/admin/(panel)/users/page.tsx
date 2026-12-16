@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         ["Active 24 h", o.active_24h],
         ["Paying now", o.paying, "", "good"],
         ["Ever paid", o.ever_paid],
-        ["Finished onboarding", o.onboarded],
+        ["Onboarded and paid", o.onboarded],
       ]} />
       <Block title={`Users (${list.total})`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

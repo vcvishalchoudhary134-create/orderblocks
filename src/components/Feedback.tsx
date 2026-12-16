@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { sendFeedback } from "@/app/actions";
 
-const KINDS = [
+export const KINDS = [
   ["feature", "Suggest a feature", "M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3zM9 21h6"],
   ["issue", "Report an issue", "M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"],
   ["general", "General feedback", "M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"],
@@ -42,12 +42,12 @@ export default function Feedback({ className, text = "", label = "Suggest a feat
         </svg>
         <span className={`whitespace-nowrap ${text}`}>{label}</span>
       </button>
-      {open && <Form start={start} onClose={() => setOpen(false)} />}
+      {open && <FeedbackForm start={start} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function Form({ onClose, start }: { onClose: () => void; start: (typeof KINDS)[number][0] }) {
+export function FeedbackForm({ onClose, start }: { onClose: () => void; start: (typeof KINDS)[number][0] }) {
   const ref = useRef<HTMLDialogElement>(null);
   const page = usePathname();
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>(start);

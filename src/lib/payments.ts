@@ -1,5 +1,6 @@
 import { run, transaction } from "./db";
 import { track } from "./events";
+import { completeOnboarding } from "./onboarding";
 import { capturePayment, fetchPayment } from "./razorpay";
 import { allPlans, getSettings } from "./settings";
 
@@ -31,6 +32,7 @@ export async function activateOrder(orderId: string, paymentId: string) {
     return { user: row.user_id, amount: row.amount, plan: row.plan, test: row.mode === "test" };
   }).then(async (done) => {
     if (done === true) return true;
+    await completeOnboarding(done.user);
     await track("payment_ok", done.user, `${done.plan ?? "plan"} · ${payment.method ?? "razorpay"} · ${payment.id}${done.test ? " · TEST MODE, not revenue" : ""}`, done.test ? null : done.amount);
     return true;
   });

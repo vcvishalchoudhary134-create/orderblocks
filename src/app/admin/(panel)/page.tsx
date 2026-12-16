@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ago, Block, Chip, inr, Kpis, Table, when, Head } from "@/components/admin/ui";
+import { onboardingOf } from "@/components/admin/user-bits";
 import { overview, payments, users } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/auth";
 import { recentEvents } from "@/lib/events";
@@ -30,7 +31,7 @@ export default async function Page() {
       ]} />
       <Kpis items={[
         ["New today", o.new_today, `${o.new_7d} in 7 days`],
-        ["Finished onboarding", o.onboarded, `${o.users - o.onboarded} not yet`],
+        ["Onboarded and paid", o.onboarded, `${o.users - o.onboarded} not yet`],
         ["UPI to check", o.to_check, "", o.to_check ? "warn" : undefined],
         ["Open tickets", o.open_tickets, "", o.open_tickets ? "warn" : undefined],
         ["Reviews waiting", o.reviews_waiting, "", o.reviews_waiting ? "warn" : undefined],
@@ -57,7 +58,7 @@ export default async function Page() {
                 <td className="whitespace-nowrap">{when(u.created_at)}</td>
                 <td><Link prefetch={false} href={`/admin/users/${u.id}`} className="hover:text-accent">{u.name}</Link><span className="block text-xs text-muted">{u.email}</span></td>
                 <td className="whitespace-nowrap">{ago(u.last_seen)}</td>
-                <td>{u.paid_total ? <Chip tone="paid">paid {inr(u.paid_total)}</Chip> : u.onboarding ? <Chip tone="warn">at checkout</Chip> : <Chip>onboarding</Chip>}</td>
+                <td>{u.paid_total ? <Chip tone="paid">paid {inr(u.paid_total)}</Chip> : onboardingOf(u)}</td>
               </tr>
             ))}
           </Table>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { changeUser } from "@/app/actions";
 import { ago, ahead, Block, Chip, Head, inr, isOnline, Kpis, Pager, param, Table, when, type Search } from "@/components/admin/ui";
 import { onboardingOf, planOf } from "@/components/admin/user-bits";
+import { PLAN_STEP } from "@/lib/onboarding";
 import { outcome, pagesFor, paging, USER_PAYMENTS, userDetail } from "@/lib/admin-data";
 import ViewAsButton from "@/components/admin/ViewAsButton";
 import { requireAdmin } from "@/lib/auth";
@@ -25,7 +26,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { user: u, pays, payCount, watch, store, notes, review } = d;
   const events = timeline.rows;
   const lastPage = page >= pagesFor(timeline.total, per);
-  const answers = u.onboarding ? (JSON.parse(u.onboarding) as Record<string, string | string[]>) : null;
+  // Before the payment the answers are only a draft; shown once all questions are answered.
+  const draft = !u.onboarding && u.draft && (u.draft_step ?? 0) >= PLAN_STEP ? (JSON.parse(u.draft) as { answers: Record<string, string | string[]> }).answers : null;
+  const answers = u.onboarding ? (JSON.parse(u.onboarding) as Record<string, string | string[]>) : draft;
   const logins = counts.login ?? 0;
   return (
     <>

@@ -1,3 +1,4 @@
+import { PLAN_STEP } from "@/lib/onboarding";
 import { Chip, when } from "./ui";
 
 // How a user's plan and onboarding are shown in the admin lists.
@@ -12,6 +13,12 @@ export function planOf(u: { paid_until: number; plus_until: number; role: string
   return <Chip>no plan</Chip>;
 }
 
-export const onboardingOf = (u: { onboarding: string | null; draft_step: number | null }) =>
-  u.onboarding ? <Chip tone="good">done</Chip> : u.draft_step === null ? <Chip>not started</Chip> : <Chip tone="warn">step {u.draft_step + 1} · {STEPS[u.draft_step]}</Chip>;
+// Done means answered and paid (the same rule as ONBOARDED in admin-data). Answered without a payment is the plan step.
+export function onboardingOf(u: { role: string; onboarding: string | null; draft_step: number | null; paid_until: number; plus_until: number; payments: number }) {
+  if (u.role === "admin" || (u.onboarding && (u.paid_until > 0 || u.plus_until > 0 || u.payments > 0))) return <Chip tone="good">done</Chip>;
+  const step = u.onboarding ? PLAN_STEP : u.draft_step;
+  if (step === null) return <Chip>not started</Chip>;
+  if (step >= PLAN_STEP) return <Chip tone="warn">payment left</Chip>;
+  return <Chip tone="warn">step {step + 1} · {STEPS[step]}</Chip>;
+}
 
