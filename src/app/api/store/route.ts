@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/auth";
+import { currentUser, viewedUser } from "@/lib/auth";
 import { all, get, run } from "@/lib/db";
 import { databaseFull } from "@/lib/housekeeping";
 
@@ -18,7 +18,11 @@ export async function GET() {
 export async function PUT(request: Request) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+  // An admin looking at an account must not change the user's journal.
+  if (await viewedUser()) return Response.json({ error: "Not saved: an admin has this account open." }, { status: 403 });
   const body = await request.json().catch(() => null);
+  // A tab left open on another account must not write into this one.
+  if (body?.user !== undefined && body.user !== user.id) return Response.json({ error: "This page belongs to another account. Reload it." }, { status: 409 });
   const key = String(body?.key ?? "");
   const value = body?.value;
   if (!allowed(key, user.id) || typeof value !== "string") return Response.json({ error: "Unknown data." }, { status: 400 });

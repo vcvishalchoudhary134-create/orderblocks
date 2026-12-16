@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef } from "react";
-import { readTicket, sendTicketReply } from "@/app/actions";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { editTicketReply, readTicket, sendTicketReply } from "@/app/actions";
 import { Icon } from "./Feedback";
 
-type Msg = { id: number; author: "user" | "admin"; message: string; created_at: number };
+type Msg = { id: number; author: "user" | "admin"; message: string; created_at: number; edited_at: number | null };
 
 const SEND = "M4 12l16-8-6 16-2.5-6.5zM11.5 13.5L20 4";
 const time = (ms: number) =>
@@ -18,6 +18,7 @@ export default function TicketChat({ ticket, side, messages, closed, them }: {
 }) {
   const router = useRouter();
   const [result, action, pending] = useActionState(sendTicketReply, null);
+  const [editing, setEditing] = useState<number | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -54,10 +55,14 @@ export default function TicketChat({ ticket, side, messages, closed, them }: {
                   </span>
                 )}
                 <div>
-                  <p className={`mb-1 text-[11px] text-muted ${mine ? "text-right" : ""}`}>{who} · {time(m.created_at)}</p>
-                  <p className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                  <p className={`mb-1 text-[11px] text-muted ${mine ? "text-right" : ""}`}>{who} · {time(m.created_at)}{m.edited_at ? " · edited" : ""}
+                    {mine && side === "admin" && editing !== m.id && (
+                      <button type="button" onClick={() => setEditing(m.id)} className="ml-2 cursor-pointer font-semibold text-accent hover:underline">Edit</button>
+                    )}
+                  </p>
+                  {editing === m.id ? <EditReply ticket={ticket} message={m} done={() => setEditing(null)} /> : <p className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                     mine ? "rounded-tr-sm bg-accent/15 text-ink ring-1 ring-accent/30" : "rounded-tl-sm bg-white/[0.06] ring-1 ring-white/10"
-                  }`}>{m.message}</p>
+                  }`}>{m.message}</p>}
                 </div>
               </div>
             </li>
@@ -97,3 +102,29 @@ export default function TicketChat({ ticket, side, messages, closed, them }: {
   );
 }
 
+// The team's own reply as a text box, with Save and Cancel.
+function EditReply({ ticket, message, done }: { ticket: number; message: Msg; done: () => void }) {
+  const [text, setText] = useState(message.message);
+  const [error, setError] = useState("");
+  const [saving, start] = useTransition();
+  const save = () => start(async () => {
+    if (text.trim() === message.message) return done();
+    const result = await editTicketReply(ticket, message.id, text);
+    if (result?.ok) done();
+    else setError(result?.text ?? "Could not save.");
+  });
+  return (
+    <div className="w-[min(70vw,26rem)]">
+      <textarea
+        value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={2} autoFocus aria-label="Edit message"
+        onKeyDown={(e) => e.key === "Escape" && done()}
+        className="field mt-0 max-h-60 w-full resize-none [field-sizing:content]"
+      />
+      {error && <p role="alert" className="mt-1 text-xs text-bear">{error}</p>}
+      <div className="mt-1.5 flex justify-end gap-2 text-xs">
+        <button type="button" onClick={done} disabled={saving} className="btn-quiet">Cancel</button>
+        <button type="button" onClick={save} disabled={saving || !text.trim()} className="cursor-pointer rounded-full bg-accent px-3 py-1 font-semibold text-page disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
+      </div>
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
-import { isPaid, requireAdmin, requireUser } from "@/lib/auth";
+import { currentUser, isPaid, requireAdmin, requireUser, viewedUser } from "@/lib/auth";
 import { get, run, transaction } from "@/lib/db";
 import { checkPassword } from "@/lib/password";
 import { activateOrder, extend } from "@/lib/payments";
@@ -105,6 +105,8 @@ export async function login(_: Message, form: FormData): Promise<Message> {
 }
 
 export async function logout() {
+  // Signing out of an account an admin has open only closes it; the admin's own sign-in stays.
+  if (await viewedUser()) return stopViewing();
   await (await authClient()).auth.signOut();
   redirect("/");
 }
@@ -409,7 +411,10 @@ export type Answers = {
 // Progress through the welcome questions, saved as they are answered so a refresh (or another device)
 // opens the same step with the same answers. Removed once the questions are finished.
 export async function saveOnboardingDraft(draft: { step: number; answers: Answers }) {
-  const user = await requireUser("/app/welcome");
+  // Runs in the background while typing: after signing out it must not send the person anywhere, and an admin who only
+  // looks at the account must not move the user's progress.
+  const user = (await viewedUser()) ? null : await currentUser();
+  if (!user) return;
   const value = JSON.stringify({ step: Math.max(0, Math.min(20, Math.floor(Number(draft?.step) || 0))), answers: draft?.answers ?? {} });
   if (value.length > 20_000) return;
   await run(
@@ -492,6 +497,24 @@ export async function adminLogin(_: Message, form: FormData): Promise<Message> {
   redirect("/admin");
 }
 
+// Opens the app as a user, to see what they see. Written to the activity log and the user's timeline.
+export async function viewAsUser(form: FormData) {
+  const admin = await requireAdmin();
+  const id = Number(form.get("id"));
+  if (!Number.isSafeInteger(id) || !(await get("SELECT 1 FROM users WHERE id = ? AND blocked = 0", id))) redirect("/admin/users");
+  const { startViewing } = await import("@/lib/admin-auth");
+  await startViewing(id);
+  await track("admin", id, `Opened the account as the user (by ${admin.name})`);
+  redirect("/app/home");
+}
+
+export async function stopViewing() {
+  const { endViewing, viewingId } = await import("@/lib/admin-auth");
+  const id = await viewingId();
+  await endViewing();
+  redirect(id ? `/admin/users/${id}` : "/admin/users");
+}
+
 export async function adminLogout() {
   const { endAdminSession } = await import("@/lib/admin-auth");
   await endAdminSession();
@@ -527,12 +550,29 @@ export async function sendTicketReply(_: Message, form: FormData): Promise<Messa
   return { ok: true, text: "" };
 }
 
+// The team corrects a reply it already sent. The user sees the new text, marked "edited".
+export async function editTicketReply(ticket: number, messageId: number, value: string): Promise<Message> {
+  const admin = await requireAdmin();
+  const { editTeamReply, MAX_MESSAGE } = await import("@/lib/support");
+  const message = String(value).trim();
+  if (!Number.isSafeInteger(ticket) || !Number.isSafeInteger(messageId)) return fail("Unknown message.");
+  if (!message) return fail("Write a message first.");
+  if (message.length > MAX_MESSAGE) return fail(`Keep it under ${MAX_MESSAGE.toLocaleString("en-IN")} characters.`);
+  if (!(await editTeamReply(ticket, messageId, message))) return fail("This message can no longer be edited.");
+  await track("admin", null, `Edited a reply in ticket #OB-${ticket} (by ${admin.name})`);
+  revalidatePath("/admin/feedback", "layout");
+  revalidatePath("/app/support", "layout");
+  return { ok: true, text: "" };
+}
+
 // Marks a ticket's new replies as seen, when its chat is opened.
 export async function readTicket(id: number, side: "user" | "admin") {
   const { markRead, ticketThread } = await import("@/lib/support");
   if (!Number.isSafeInteger(id) || id < 1) return;
   if (side === "admin") await requireAdmin();
   else {
+    // The reply must stay "new" for the user when only an admin looked at it.
+    if (await viewedUser()) return;
     const user = await requireUser("/app/support");
     if (!(await ticketThread(id, user.id))) return;
   }

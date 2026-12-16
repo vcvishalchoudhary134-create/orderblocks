@@ -18,7 +18,7 @@ export default function CloudSync({ userId }: { userId: number }) {
     const push = async (key: string, value: string, keepalive = false) => {
       synced.set(key, value);
       const response = await fetch("/api/store", {
-        method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, value }), keepalive,
+        method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, value, user: userId }), keepalive,
       }).catch(() => null);
       if (response?.ok) localStorage.setItem(stamp(key), String((await response.json()).at));
       // Try again on the next round.

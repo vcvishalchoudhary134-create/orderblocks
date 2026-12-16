@@ -37,7 +37,33 @@ export async function startAdminSession() {
 }
 
 export async function endAdminSession() {
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(COOKIE);
+  jar.delete(VIEW_COOKIE);
+}
+
+// "Log in as": the admin sees the app as one user. A second signed cookie names the user. It works only together
+// with a valid admin session and ends after an hour. The user's own sign-in and password are never touched.
+export const VIEW_COOKIE = "ob_view";
+const VIEW_MS = 3_600_000;
+
+export async function startViewing(userId: number) {
+  const value = `${userId}.${Date.now() + VIEW_MS}`;
+  (await cookies()).set(VIEW_COOKIE, `${value}.${sign(`view|${value}`)}`, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: VIEW_MS / 1000,
+  });
+}
+
+export async function endViewing() {
+  (await cookies()).delete(VIEW_COOKIE);
+}
+
+// The id of the user whose account the admin has open, or null.
+export async function viewingId(): Promise<number | null> {
+  const [id, expires, signature] = ((await cookies()).get(VIEW_COOKIE)?.value ?? "").split(".");
+  if (!id || !expires || !signature || !(Number(expires) > Date.now())) return null;
+  if (!same(signature, sign(`view|${id}.${expires}`)) || !(await adminSession())) return null;
+  return Number(id);
 }
 
 export type Admin = { name: string };

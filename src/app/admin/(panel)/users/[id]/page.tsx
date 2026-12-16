@@ -4,6 +4,7 @@ import { changeUser } from "@/app/actions";
 import { ago, ahead, Block, Chip, Head, inr, isOnline, Kpis, Pager, param, Table, when, type Search } from "@/components/admin/ui";
 import { onboardingOf, planOf } from "@/components/admin/user-bits";
 import { outcome, pagesFor, paging, USER_PAYMENTS, userDetail } from "@/lib/admin-data";
+import ViewAsButton from "@/components/admin/ViewAsButton";
 import { requireAdmin } from "@/lib/auth";
 import { eventCounts, eventsPage } from "@/lib/events";
 import { EVENT_NAMES } from "../../activity/names";
@@ -40,7 +41,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       ]} />
       <div className="grid gap-x-6 xl:grid-cols-2">
         <Block title="Plan and access">
-          <div className="flex flex-wrap items-center gap-2 text-sm">{planOf(u)} {onboardingOf(u)}</div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">{planOf(u)} {onboardingOf(u)}{!u.blocked && <span className="ml-auto"><ViewAsButton id={u.id} name={u.name} label="Log in as this user" /></span>}</div>
           <form action={changeUser} className="mt-4 flex flex-wrap gap-2 text-sm">
             <input type="hidden" name="id" value={u.id} />
             <button name="change" value="month" className="btn-quiet">Add 30 days</button>

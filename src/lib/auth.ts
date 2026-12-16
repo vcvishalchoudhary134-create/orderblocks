@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { viewingId } from "./admin-auth";
 import { get } from "./db";
 import { markSeen } from "./events";
 import { housekeepSoon } from "./housekeeping";
@@ -18,15 +19,25 @@ export type User = {
   onboarding: string | null;
 };
 
+const COLUMNS = "id, email, name, role, blocked, paid_until, plus_until, created_at, onboarding";
+
+// The user whose account an admin has open ("Log in as" in the admin panel), or null.
+export const viewedUser = cache(async (): Promise<User | null> => {
+  const id = await viewingId();
+  return id ? ((await get<User>(`SELECT ${COLUMNS} FROM users WHERE id = ? AND blocked = 0`, id)) ?? null) : null;
+});
+
 // The signed-in person (Supabase Auth), with their OrderBlocks row. Blocked accounts count as signed out.
 export const currentUser = cache(async (): Promise<User | null> => {
+  // An admin looking at an account is not the user being online, so it does not count as seen.
+  const viewed = await viewedUser();
+  if (viewed) return viewed;
   const supabase = await authClient();
   const { data } = await supabase.auth.getClaims();
   const authId = data?.claims?.sub;
   if (!authId) return null;
   const user = await get<User>(
-    `SELECT id, email, name, role, blocked, paid_until, plus_until, created_at, onboarding
-     FROM users WHERE auth_id = ? AND blocked = 0`,
+    `SELECT ${COLUMNS} FROM users WHERE auth_id = ? AND blocked = 0`,
     authId,
   );
   if (user) {

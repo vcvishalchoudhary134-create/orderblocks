@@ -48,17 +48,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                 {n.rating && <span className="flex text-amber-300" aria-label={`${n.rating} of 5`}>{[1, 2, 3, 4, 5].map((k) => <Icon key={k} d={ICONS.star} size={12} fill={k <= n.rating!} className={k > n.rating! ? "text-white/20" : ""} />)}</span>}
                 {n.mood && <span className={`flex items-center gap-1 ${n.mood === "good" ? "text-bull" : "text-bear"}`}><Icon d={n.mood === "good" ? ICONS.up : ICONS.down} size={12} />{n.mood === "good" ? "Good" : "Bad"}</span>}
                 <span className="text-muted">{n.name} · {n.email} · {date(n.created_at)}{n.page ? ` · ${n.page}` : ""}</span>
+                <span className="ml-auto flex items-center gap-2">
                 {n.ticket ? (
-                  <form action={decideFeedback} className="ml-auto flex items-center gap-2">
+                  <form action={decideFeedback} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={n.id} />
                     <input type="hidden" name="status" value={n.status === "open" ? "closed" : "open"} />
                     <span className={n.status === "open" ? "text-amber-300" : "text-bull"}>{n.status === "open" ? "Open" : "Closed"}</span>
                     <button className="btn-quiet">{n.status === "open" ? "Close ticket" : "Reopen"}</button>
-                    <Link prefetch={false} href={`/admin/feedback/${n.id}`} className={`relative rounded-full px-3 py-1 text-xs font-semibold ${n.admin_unread ? "bg-accent text-page" : "border border-accent/40 text-accent hover:bg-accent/10"}`}>
-                      {n.admin_unread ? "New message · Reply" : n.replies ? `Chat · ${n.replies}` : "Reply"}
-                    </Link>
                   </form>
                 ) : null}
+                  <Link prefetch={false} href={`/admin/feedback/${n.id}`} className={`relative rounded-full px-3 py-1 text-xs font-semibold ${n.admin_unread ? "bg-accent text-page" : "border border-accent/40 text-accent hover:bg-accent/10"}`}>
+                    {n.admin_unread ? "New message · Reply" : n.replies ? `Chat · ${n.replies}` : "Reply"}
+                  </Link>
+                </span>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm">{n.message}</p>
             </li>
