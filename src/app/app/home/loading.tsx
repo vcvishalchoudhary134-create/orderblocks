@@ -1,9 +1,12 @@
+import { MenuPlaceholder } from "@/components/AppLoading";
 import { CandleLoader, RotatingQuote } from "@/components/Quotes";
 
 // Shown while the home page is prepared on the server: the same shape as the dashboard,
 // with a quote in the middle so the wait has something to read.
 export default function Loading() {
   return (
+    <>
+    <MenuPlaceholder />
     <main className="pb-20 md:pb-0 md:pl-[64px]" aria-busy="true">
       <header className="flex items-center gap-4 border-b border-white/10 px-5 py-4 lg:px-8">
         <div className="skeleton h-7 w-56" />
@@ -33,5 +36,6 @@ export default function Loading() {
         </div>
       </div>
     </main>
+    </>
   );
 }
