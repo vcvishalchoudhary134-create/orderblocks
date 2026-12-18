@@ -162,7 +162,9 @@ export default function Dashboard() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-x-9 gap-y-4 px-3 py-1.5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.5fr)]">
         <div className="relative order-2 grid min-h-0 xl:order-1">
           {peeked && peekRank > 0 && (
-            <div className="absolute right-0 top-[8%] z-40 max-xl:hidden">
+            // Kept inside the chart panel: a card reaching below the window added a scrollbar, the board moved under
+            // the pointer, the card changed, the scrollbar went, and the page shook.
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-40 flex items-start pt-[3%] max-xl:hidden">
               <HoverCard row={peeked} rank={peekRank} />
             </div>
           )}

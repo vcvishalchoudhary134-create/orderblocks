@@ -73,7 +73,7 @@ export default function HoverCard({ row, rank }: { row: Row; rank: number }) {
 
   return (
     <div
-      className={`hud pointer-events-none w-[440px] rounded-md border bg-black/85 p-3 text-[11px] shadow-2xl backdrop-blur-xl ${
+      className={`hud pointer-events-none flex max-h-full w-[440px] flex-col overflow-hidden rounded-md border bg-black/85 p-3 text-[11px] shadow-2xl backdrop-blur-xl ${
         bull ? "border-bull/40 [--hud:var(--bull)] shadow-[0_0_40px_-12px_var(--bull)]" : "border-bear/40 [--hud:var(--bear)] shadow-[0_0_40px_-12px_var(--bear)]"
       }`}
     >
@@ -92,7 +92,7 @@ export default function HoverCard({ row, rank }: { row: Row; rank: number }) {
           </div>
         ))}
       </dl>
-      <div className="relative mt-2 h-44">
+      <div className="relative mt-2 h-44 min-h-16 shrink">
         {today.length > 1 ? <Chart candles={today} vwap={vwap} zone={zone} r={r} s={s} /> : <div className="h-full animate-pulse rounded bg-white/5" />}
       </div>
     </div>
