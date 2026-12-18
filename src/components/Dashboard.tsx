@@ -105,7 +105,7 @@ export default function Dashboard() {
 
   return (
     <main className="flex flex-col pb-20 md:pb-0 md:pl-[64px] xl:h-dvh xl:min-h-[560px]">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-1.5 text-sm pr-16 sm:pr-48">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-1.5 text-sm pr-16 sm:pr-[184px]">
         <h1 className="font-display text-lg font-bold">Scanner</h1>
         {indices.map((r) => (
           <button key={r.symbol} onClick={() => setPicked(r.symbol)} className="cursor-pointer underline-offset-4 hover:underline">
