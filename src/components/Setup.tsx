@@ -1,7 +1,7 @@
 "use client";
 
 import type { Detail, Row } from "@/lib/feed";
-import { AT_ZONE, distance, distanceLabel, percent, price } from "@/lib/format";
+import { AT_ZONE, distance, distanceLabel, HIGH_RVOL, percent, price, rvolLabel } from "@/lib/format";
 
 export type SetupProps = {
   row: Row;
@@ -32,6 +32,14 @@ const events = ({ row, onHover, onPick, onPeek }: SetupProps) => ({
   },
   onClick: () => onPick(row.symbol),
 });
+
+// Relative volume, highlighted when it is high.
+const Rvol = ({ r, className = "" }: { r: Row; className?: string }) =>
+  r.rvol === null ? null : (
+    <span title="Relative volume: today's volume so far against the usual volume by this time" className={`font-mono ${r.rvol >= HIGH_RVOL ? "font-bold text-accent" : "text-muted"} ${className}`}>
+      {rvolLabel(r.rvol)}
+    </span>
+  );
 
 const name = "font-display font-bold [font-stretch:78%]";
 const tint = (r: Row) => (r.side === "bull" ? "text-bull" : "text-bear");
@@ -64,6 +72,7 @@ export function Tile(p: SetupProps) {
           {zone && distance(r.price, zone) <= AT_ZONE ? "At zone" : "Sweep"}
         </span>
       )}
+      <Rvol r={r} className="absolute bottom-0.5 right-1 rounded-sm bg-page/80 px-1 text-[9px] leading-3" />
     </button>
   );
 }
@@ -85,6 +94,7 @@ export function TopCard(p: SetupProps & { detail?: Detail }) {
     ["Zone", zone ? `${price(zone.bottom)}–${price(zone.top)}` : "none", bull ? "text-bull" : "text-bear"],
     ["R1", r1 !== undefined ? price(r1) : "–", "text-amber-300"],
     ["Risk", risk !== null ? `${risk.toFixed(2)}%` : "–"],
+    ["RVOL", rvolLabel(r.rvol), r.rvol !== null && r.rvol >= HIGH_RVOL ? "font-bold text-accent" : undefined],
   ];
   return (
     <button className={`${frame(p)} flex min-h-36 flex-col px-2 py-1.5`} {...events(p)}>
@@ -100,7 +110,7 @@ export function TopCard(p: SetupProps & { detail?: Detail }) {
         </span>
       </span>
       <span className="relative my-1 block min-h-0 w-full flex-1">{detail && <Candles detail={detail} />}</span>
-      <span className="grid w-full grid-cols-[auto_1fr_auto_auto] gap-x-3 whitespace-nowrap text-[10px] leading-tight">
+      <span className="grid w-full grid-cols-[auto_1fr_auto_auto_auto] gap-x-3 whitespace-nowrap text-[10px] leading-tight">
         {facts.map(([label]) => <span key={label} className="font-mono text-[9px] uppercase tracking-wider text-muted">{label}</span>)}
         {facts.map(([label, value, tone]) => <span key={label} className={`truncate font-mono ${tone ?? "text-ink"}`}>{value}</span>)}
       </span>

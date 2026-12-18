@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Row, Scan } from "@/lib/feed";
 import { AT_ZONE, clock, distance, percent, price } from "@/lib/format";
 import Flow, { sectorsOf } from "./Flow";
@@ -14,6 +14,22 @@ import StockDialog from "./StockDialog";
 import Watchlist, { useAlerts } from "./Watchlist";
 
 const SIDES = ["bull", "bear"] as const;
+type Rank = "score" | "rvol";
+const RANKS: [Rank, string, string][] = [
+  ["score", "Strength", "How far and how cleanly the stock moved from the open"],
+  ["rvol", "RVOL", "Relative volume: today's volume so far against the usual volume of the last sessions up to the same time"],
+];
+// The ranking choice is kept in this browser.
+const RANK_KEY = "ob-rank";
+const readRank = (): Rank => (localStorage.getItem(RANK_KEY) === "rvol" ? "rvol" : "score");
+const onRankChange = (notify: () => void) => {
+  addEventListener(RANK_KEY, notify);
+  return () => removeEventListener(RANK_KEY, notify);
+};
+const rankBy = (next: Rank) => {
+  localStorage.setItem(RANK_KEY, next);
+  dispatchEvent(new Event(RANK_KEY));
+};
 
 export default function Dashboard() {
   const router = useRouter();
@@ -26,6 +42,7 @@ export default function Dashboard() {
   const [peek, setPeek] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [atZone, setAtZone] = useState(false);
+  const rank = useSyncExternalStore(onRankChange, readRank, () => "score" as Rank);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -67,7 +84,8 @@ export default function Dashboard() {
         const zone = side === "bull" ? r.demand : r.supply;
         return !atZone || (zone && distance(r.price, zone) <= AT_ZONE);
       })
-      .sort((a, b) => b.score - a.score)
+      // By relative volume: stocks without volume data go last, ties by strength.
+      .sort((a, b) => (rank === "rvol" ? (b.rvol ?? -1) - (a.rvol ?? -1) : 0) || b.score - a.score)
       .slice(0, 20);
   // Weakest to strongest, left to right: 13-20, 7-12, 4-6, then the top 3 as charts.
   const board = (side: "bull" | "bear") => {
@@ -104,6 +122,17 @@ export default function Dashboard() {
             />
             Only stocks at their zone
           </label>
+          <span role="radiogroup" aria-label="Rank stocks by" className="flex items-center gap-1">
+            <span className="text-muted">Rank by</span>
+            {RANKS.map(([id, label, hint]) => (
+              <button
+                key={id} type="button" role="radio" aria-checked={rank === id} title={hint} onClick={() => rankBy(id)}
+                className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors ${rank === id ? "border-accent bg-accent/15 text-accent" : "border-line text-muted hover:text-ink"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
           <SearchStocks rows={rows} onPick={setPicked} />
           <span role="status" className="flex items-center gap-2">
             <span aria-hidden className={`size-2 rounded-full ${scan?.open ? "bg-bull" : "bg-muted"}`} />

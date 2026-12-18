@@ -23,5 +23,9 @@ export const distance = (at: number, z: Zone) =>
 
 export const AT_ZONE = 0.15;
 
+// Relative volume, e.g. "2.4×". At HIGH_RVOL and above it is shown highlighted.
+export const HIGH_RVOL = 2;
+export const rvolLabel = (n: number | null) => (n === null ? "–" : `${n >= 10 ? Math.round(n) : n.toFixed(1)}×`);
+
 export const distanceLabel = (d: number) =>
   d === 0 ? "inside zone" : d <= AT_ZONE ? "at zone" : `${d.toFixed(1)}% away`;

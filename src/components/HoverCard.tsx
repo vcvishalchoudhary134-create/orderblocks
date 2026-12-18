@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Detail, Row } from "@/lib/feed";
-import { distance, distanceLabel, percent, price } from "@/lib/format";
+import { distance, distanceLabel, HIGH_RVOL, percent, price, rvolLabel } from "@/lib/format";
 
 const day = (t: number) => Math.floor((t + 19800) / 86400);
 const hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
@@ -58,6 +58,7 @@ export default function HoverCard({ row, rank }: { row: Row; rank: number }) {
   const facts: [string, React.ReactNode, string?][] = [
     ["Rank", `#${rank} ${bull ? "bullish" : "bearish"}`],
     ["Strength", row.score],
+    ["RVOL", rvolLabel(row.rvol), row.rvol !== null && row.rvol >= HIGH_RVOL ? "text-accent" : ""],
     ["VWAP", lastVwap ? price(lastVwap) : "–"],
     ["vs VWAP", lastVwap ? percent(((row.price - lastVwap) / lastVwap) * 100) : "–", lastVwap ? (row.price >= lastVwap ? "text-bull" : "text-bear") : ""],
     ["Zone", zone ? `${price(zone.bottom)}–${price(zone.top)}` : "none", bull ? "text-bull" : "text-bear"],

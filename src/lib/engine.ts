@@ -212,7 +212,27 @@ export function session(candles: Candle[]) {
     bins[Math.min(PROFILE_BINS - 1, Math.floor(at * PROFILE_BINS))] += hasVolume ? (k.v ?? 0) : 1;
   }
   const most = Math.max(...bins) || 1;
-  return { path, low, high, profile: bins.map((b) => round(b / most)) };
+  return { path, low, high, profile: bins.map((b) => round(b / most)), rvol: relativeVolume(candles) };
+}
+
+// Relative volume (RVOL): today's volume so far against the usual volume of the earlier sessions up to the same time of
+// day, so 2 at 10:30 means twice the usual volume by 10:30. Usual is the median, so one block-deal day does not
+// make every later day look quiet. Null without volume (indices) or without earlier sessions.
+export function relativeVolume(candles: Candle[]): number | null {
+  const days = new Map<number, Candle[]>();
+  for (const k of candles) days.set(istDay(k.t), [...(days.get(istDay(k.t)) ?? []), k]);
+  const today = [...days.values()].pop() ?? [];
+  const priced = today.filter((k) => k.v);
+  if (!priced.length) return null;
+  // Up to the last candle with volume: a candle moved only by live prices has none yet.
+  const timeOfDay = (t: number) => (t + IST) % 86400;
+  const until = timeOfDay(priced.at(-1)!.t);
+  const upTo = (day: Candle[]) => day.reduce((sum, k) => sum + (timeOfDay(k.t) <= until ? (k.v ?? 0) : 0), 0);
+  const past = [...days.values()].slice(0, -1).map(upTo).filter((v) => v > 0).sort((a, b) => a - b);
+  if (!past.length) return null;
+  const mid = past.length >> 1;
+  const usual = past.length % 2 ? past[mid] : (past[mid - 1] + past[mid]) / 2;
+  return Math.round((upTo(today) / usual) * 100) / 100;
 }
 
 export function analyze(candles: Candle[], seconds: number, now: number): Analysis {

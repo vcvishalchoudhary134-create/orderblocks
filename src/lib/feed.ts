@@ -187,9 +187,14 @@ export function scan(full: boolean): Scan {
   const top = (["bull", "bear"] as const).flatMap((side) =>
     stocks.filter((r) => r.side === side).sort((a, b) => b.score - a.score).slice(0, 3),
   );
+  // The board can also be ranked by relative volume: its top 3 need their candles as well.
+  const byVolume = full
+    ? (["bull", "bear"] as const).flatMap((side) =>
+        stocks.filter((r) => r.side === side && r.rvol !== null && !top.includes(r)).sort((a, b) => b.rvol! - a.rvol!).slice(0, 3))
+    : [];
   return {
     rows: full ? every : [...every.filter((r) => r.index), ...top],
-    tops: top.map((r) => {
+    tops: [...top, ...byVolume].map((r) => {
       const d = detail(r.symbol, 5)!;
       return { ...d, candles: d.candles.slice(-60) };
     }),
