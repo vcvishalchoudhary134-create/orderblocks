@@ -143,6 +143,7 @@ export default function Dashboard() {
         </span>
       </header>
       {problem && <p role="alert" className="border-b border-bear px-4 py-2 text-sm">{problem}</p>}
+      {scan && !scan.open && !loading && !problem && <ClosedNote last={scan.lastCandle} />}
       {scan?.locked && (
         <p className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-sm">
           You are seeing the top 3 on each side. Premium shows every stock.
@@ -212,6 +213,22 @@ export default function Dashboard() {
         />
       )}
     </main>
+  );
+}
+
+// When the market is closed nothing moves on the board, which new users can take for a broken page.
+// No day is named: NSE holidays are not known here.
+function ClosedNote({ last }: { last: number | null }) {
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-amber-300/25 bg-amber-300/[0.07] px-4 py-2 text-sm text-amber-100">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-amber-300" aria-hidden>
+        <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+      </svg>
+      <b className="font-semibold text-amber-200">Market is closed.</b>
+      <span>
+        You are seeing the last session{last ? ` (${clock(last, true)})` : ""}. Live prices and zones update again from 9:15 AM on the next trading day.
+      </span>
+    </p>
   );
 }
 
