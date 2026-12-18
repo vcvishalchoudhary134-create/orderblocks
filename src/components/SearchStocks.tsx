@@ -62,7 +62,7 @@ export default function SearchStocks({ rows, onPick }: { rows: Row[]; onPick: (s
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex w-56 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-muted transition hover:border-white/25 hover:text-ink"
+        className="flex w-44 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-muted transition hover:border-white/25 hover:text-ink"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         Search stocks

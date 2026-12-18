@@ -105,7 +105,7 @@ export default function Dashboard() {
 
   return (
     <main className="flex flex-col pb-20 md:pb-0 md:pl-[64px] xl:h-dvh xl:min-h-[560px]">
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line px-4 py-1.5 text-sm pr-16 sm:pr-72">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-1.5 text-sm pr-16 sm:pr-48">
         <h1 className="font-display text-lg font-bold">Scanner</h1>
         {indices.map((r) => (
           <button key={r.symbol} onClick={() => setPicked(r.symbol)} className="cursor-pointer underline-offset-4 hover:underline">
@@ -113,14 +113,14 @@ export default function Dashboard() {
             <span className={`font-mono ${r.fromOpen < 0 ? "text-bear" : "text-bull"}`}>{percent(r.fromOpen)}</span>
           </button>
         ))}
-        <span className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:ml-auto">
-          <label className="flex cursor-pointer select-none items-center gap-2">
-            <input type="checkbox" role="switch" checked={atZone} onChange={(e) => setAtZone(e.target.checked)} className="peer sr-only" />
+        <span className="flex flex-wrap items-center gap-x-3.5 gap-y-2 lg:ml-auto">
+          <label title="Only stocks at their zone" className="flex cursor-pointer select-none items-center gap-2">
+            <input type="checkbox" role="switch" checked={atZone} onChange={(e) => setAtZone(e.target.checked)} aria-label="Only stocks at their zone" className="peer sr-only" />
             <span
               aria-hidden
               className="relative h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-ink after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-page"
             />
-            Only stocks at their zone
+            <span aria-hidden>At zone only</span>
           </label>
           <span role="radiogroup" aria-label="Rank stocks by" className="flex items-center gap-1">
             <span className="text-muted">Rank by</span>
@@ -134,11 +134,15 @@ export default function Dashboard() {
             ))}
           </span>
           <SearchStocks rows={rows} onPick={setPicked} />
-          <span role="status" className="flex items-center gap-2">
+          {/* Short, to keep the header on one line; the full sentence shows on hover and to screen readers. */}
+          <span
+            role="status" className="flex items-center gap-2 whitespace-nowrap"
+            title={loading ? undefined : `${scan.open ? "Market open" : "Market closed"}, last candle ${clock(scan.lastCandle!, true)} · prices from ${scan.source}`}
+          >
             <span aria-hidden className={`size-2 rounded-full ${scan?.open ? "bg-bull" : "bg-muted"}`} />
             {loading
               ? `Loading ${rows.length} of ${scan?.total ?? "…"}`
-              : `${scan.open ? "Market open" : "Market closed"}, last candle ${clock(scan.lastCandle!, true)} · ${scan.source}`}
+              : `${scan.open ? "Live" : "Closed"} · ${clock(scan.lastCandle!, true)}`}
           </span>
         </span>
       </header>
