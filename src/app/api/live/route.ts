@@ -1,6 +1,7 @@
 import { after, type NextRequest } from "next/server";
 import { currentUser, hasFullAccess, isPaid } from "@/lib/auth";
 import { detail, ensureFresh, lookup, ready, scan } from "@/lib/feed";
+import { starterMayOpen } from "@/lib/starter";
 
 // The forming 5-minute candle of one stock, read from memory: an open chart asks for it every second.
 export async function GET(request: NextRequest) {
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
   await ready();
   after(() => ensureFresh());
   const symbol = request.nextUrl.searchParams.get("symbol") ?? "";
-  if (!await hasFullAccess(user) && !scan(false).rows.some((r) => r.symbol === symbol))
+  if (!await hasFullAccess(user) && !scan(false).rows.some((r) => r.symbol === symbol) && !await starterMayOpen(user.id, symbol, false))
     return Response.json({ error: "Premium only" }, { status: 403 });
   // A stock outside the scan (opened from search) is loaded on demand.
   await lookup(symbol);

@@ -35,10 +35,11 @@ export const getSettings = cache(async (): Promise<Settings> => {
   };
 });
 
-// tier "plus" also opens the members' Telegram group. "trial" (Starter) can be bought once per account.
+// tier "plus" also opens the members' Telegram group. "trial" (Starter) is the small entry plan (src/lib/starter.ts),
+// and can be bought again each month.
 export type Plan = { id: string; name: string; tier: "pro" | "plus"; amount: number; days: number };
 export const allPlans = (s: Settings): Plan[] => [
-  { id: "trial", name: "Starter", tier: "pro", amount: s.trial, days: 7 },
+  { id: "trial", name: "Starter", tier: "pro", amount: s.trial, days: 30 },
   { id: "monthly", name: "Monthly", tier: "pro", amount: s.monthly, days: 30 },
   { id: "yearly", name: "Yearly", tier: "pro", amount: s.yearly, days: 365 },
   { id: "plus", name: "Pro + Telegram monthly", tier: "plus", amount: s.plus, days: 30 },

@@ -19,7 +19,7 @@ export default async function Page() {
         <p className="mt-1 text-muted">Leave empty to keep checkout closed.</p>
         <label className="mt-3 block">Monthly price in rupees<input name="monthly" type="number" min="1" defaultValue={settings.monthly} className="field" /></label>
         <label className="mt-3 block">Yearly price in rupees<input name="yearly" type="number" min="1" defaultValue={settings.yearly} className="field" /></label>
-        <label className="mt-3 block">Starter (7 days, once per account) in rupees<input name="trial" type="number" min="1" defaultValue={settings.trial} className="field" /></label>
+        <label className="mt-3 block">Starter (30 days, small entry plan) in rupees<input name="trial" type="number" min="1" defaultValue={settings.trial} className="field" /></label>
         <label className="mt-3 block">Pro + Telegram monthly in rupees<input name="plus" type="number" min="1" defaultValue={settings.plus} className="field" /></label>
         <label className="mt-3 block">Pro + Telegram yearly in rupees<input name="plusYearly" type="number" min="1" defaultValue={settings.plusYearly} className="field" /></label>
         <label className="mt-5 block">Promotion banner text<input name="bannerText" maxLength={160} defaultValue={settings.bannerText} placeholder={banner({ ...settings, bannerText: "" })?.text ?? ""} className="field" /></label>

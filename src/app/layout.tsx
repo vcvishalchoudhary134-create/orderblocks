@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   // "scanner" and "indicator" add little, and "supply demand zone" is the next related term.
   title: "OrderBlocks: Order Block Stocks Today for NSE F&O",
   description:
-    "Order block stocks for NSE F&O, updated through the day: supply and demand zones, liquidity sweeps and the strongest intraday movers. Try it for 7 days.",
+    "Order block stocks for NSE F&O, updated through the day: supply and demand zones, liquidity sweeps and the strongest intraday movers. Start for 30 days.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

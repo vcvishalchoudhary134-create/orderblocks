@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@/lib/auth";
 import { type Sections } from "@/lib/kit";
 import AppBar from "./AppBar";
+import StarterLock from "./StarterLock";
 
 const DOWNLOADS = [
   ["Excel workbook", "trader-reset-kit-2027.xlsx"],
@@ -13,13 +14,15 @@ const DOWNLOADS = [
 ] as const;
 
 // Kit pages under a header of tabs, like Journal. `lead`: a tab that is a link to another page (Guides).
-export default function Toolkit({ user, title, sections, downloads = false, start, lead }: {
+export default function Toolkit({ user, title, sections, downloads = false, start, lead, locked = false }: {
   user: User;
   title: string;
   sections: Sections;
   downloads?: boolean;
   start?: string;
   lead?: [string, string];
+  // Starter: shown blurred behind a lock.
+  locked?: boolean;
 }) {
   const items = sections.flatMap(([, list]) => list);
   const first = items[0][0];
@@ -52,10 +55,19 @@ export default function Toolkit({ user, title, sections, downloads = false, star
   return (
     <>
       <AppBar user={user} />
+      {locked ? (
+        <div className="pb-16 md:pb-0 md:pl-[64px]">
+          <StarterLock title="Risk tools are in Pro" text="Position size, risk per trade and the daily loss stop. Pro also opens every F&O stock and the journal.">
+            <PageTabs title={title} lead={lead} tabs={items} active={page} onOpen={() => {}} downloads={false} />
+            <div className="h-[70vh] bg-white/[0.03]" />
+          </StarterLock>
+        </div>
+      ) : (
       <div className="flex h-dvh flex-col pb-16 md:pb-0 md:pl-[64px]">
         <PageTabs title={title} lead={lead} tabs={items} active={page} onOpen={open} downloads={downloads} />
         <iframe ref={frame} src={`/app/toolkit/files/dashboard.html?embed#${begin}`} title={title} className="min-h-0 w-full flex-1" />
       </div>
+      )}
     </>
   );
 }

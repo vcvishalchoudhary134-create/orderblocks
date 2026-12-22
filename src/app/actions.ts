@@ -144,8 +144,6 @@ export async function submitPayment(_: Message, form: FormData): Promise<Message
   if (!settings.upi) return fail("Payments are not open yet.");
   const plan = allPlans(settings).find((p) => p.id === text(form, "plan"));
   if (!plan) return fail("Choose a plan.");
-  if (plan.id === "trial" && await get("SELECT 1 FROM payments WHERE user_id = ? AND plan = 'trial' AND status IN ('pending', 'approved')", user.id))
-    return fail("The Starter plan can be bought once per account.");
   const reference = text(form, "reference");
   if (!/^\d{12}$/.test(reference)) return fail("Enter the 12-digit UPI reference number from your payment app.");
   const result = await run(
@@ -163,8 +161,6 @@ export async function startRazorpay(planId: string) {
   if (!razorpayReady()) return { error: "Online payments are not set up yet." };
   const plan = allPlans(await getSettings()).find((p) => p.id === planId);
   if (!plan) return { error: "Choose a plan." };
-  if (plan.id === "trial" && (await get("SELECT 1 FROM payments WHERE user_id = ? AND plan = 'trial' AND status IN ('pending', 'approved')", user.id)))
-    return { error: "The Starter plan can be bought once per account." };
   try {
     const order = await createOrder(plan.amount, `u${user.id}-${Date.now()}`, { user: String(user.id), plan: plan.id });
     await eventsReady();
@@ -223,7 +219,7 @@ export async function decidePayment(form: FormData) {
     await db.run("UPDATE payments SET status = ? WHERE id = ?", approve ? "approved" : "rejected", id);
     await track("admin", payment.user_id, `${approve ? "Approved" : "Rejected"} UPI payment #${id}`);
     if (!approve) return;
-    await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db);
+    await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db, payment.plan !== "trial");
     return payment.user_id;
   });
   if (started) await completeOnboarding(started);
@@ -238,7 +234,7 @@ export async function changeUser(form: FormData) {
   if (change === "year") await extend(id, 365);
   if (change === "plus") await extend(id, 30, true);
   if (change === "month" || change === "year" || change === "plus") await completeOnboarding(id);
-  if (change === "end") await run("UPDATE users SET paid_until = 0, plus_until = 0 WHERE id = ?", id);
+  if (change === "end") await run("UPDATE users SET paid_until = 0, plus_until = 0, full_until = 0 WHERE id = ?", id);
   if (change === "block" || change === "unblock") {
     const block = change === "block";
     const row = await get<{ auth_id: string | null }>("SELECT auth_id FROM users WHERE id = ?", id);

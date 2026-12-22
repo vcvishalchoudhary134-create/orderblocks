@@ -16,7 +16,7 @@ export default async function PricingSection({ title = "h2" }: { title?: "h1" | 
           <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-accent">Pricing</p>
           <Title className={`${heading} mt-3 text-center text-4xl md:text-6xl`}>Simple pricing</Title>
           <p className="mt-4 text-center text-lg text-ink/70">
-            Every plan opens every feature. Nothing renews by itself.
+            Start small with Starter, open every stock with Pro. Nothing renews by itself.
           </p>
           {/* The same plans as the billing page inside the app; here the buttons lead to sign-up or checkout. */}
           <div className="mt-12 text-left">

@@ -4,7 +4,7 @@ import PricingSection from "@/components/PricingSection";
 import { SITE, SHARE } from "@/content/site";
 
 const title = "Pricing: Order Block Scanner Plans | OrderBlocks";
-const description = `OrderBlocks plans for the NSE F&O order block scanner: a 7-day Starter week, then Pro monthly or yearly. UPI, card or netbanking, no auto-renew and a ${SITE.refundDays}-day refund.`;
+const description = `OrderBlocks plans for the NSE F&O order block scanner: a 30-day Starter, then Pro monthly or yearly. UPI, card or netbanking, no auto-renew and a ${SITE.refundDays}-day refund.`;
 
 export const metadata: Metadata = {
   title, description,
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 const FAQ = [
-  ["Is there a free plan?", "No. The Starter plan opens every feature for 7 days at a small one-time price, once per account, and ends by itself."],
+  ["Is there a free plan?", "No. The Starter plan is a small start for 30 days: the day's top setups, Nifty and Bank Nifty, and 3 stocks of your choice a day. Pro opens every stock, the full market map and the journal."],
   ["How do I pay?", "By UPI, card or netbanking. Your plan starts as soon as the payment goes through."],
   ["Does it renew automatically?", "No. A plan ends on its date unless you buy again."],
   ["Can I get a refund?", `Yes, within ${SITE.refundDays} days of your first purchase, without giving a reason.`],
@@ -23,16 +23,17 @@ const FAQ = [
 ] as const;
 
 const yes = "✓";
-// What each plan opens. Every plan opens every feature; only the length and the Telegram group differ.
+// What each plan opens. Starter is the small entry plan; Pro opens everything; Pro + Telegram adds the group.
 const TABLE = [
-  ["Live scanner, all F&O stocks", yes, yes, yes],
+  ["Live scanner, all F&O stocks", "Top 3 each side", yes, yes],
   ["Order block charts and liquidity levels", yes, yes, yes],
-  ["Strength board and market map", yes, yes, yes],
-  ["Search any NSE stock as a chart", yes, yes, yes],
-  ["Trading journal and risk calculator", yes, yes, yes],
-  ["Members' guides and toolkit", yes, yes, yes],
-  ["Private Telegram group with zone alerts", "–", "–", yes],
-  ["Length", "7 days", "1 month or 1 year", "1 month or 1 year"],
+  ["Strength board and market map", "Top setups only", yes, yes],
+  ["Search any NSE stock as a chart", "3 a day", yes, yes],
+  ["Watchlist", "3 stocks", "30 stocks", "30 stocks"],
+  ["Trading journal and risk calculator", "🔒", yes, yes],
+  ["Members' guides", yes, yes, yes],
+  ["Private Telegram group with zone alerts", "🔒", "🔒", yes],
+  ["Length", "30 days", "1 month or 1 year", "1 month or 1 year"],
   ["Renews by itself", "No", "No", "No"],
 ] as const;
 

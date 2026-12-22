@@ -65,8 +65,8 @@ export function CtaBand() {
     <section className="mx-auto max-w-[1280px] px-6 pb-10 md:px-12">
       <div className="card flex flex-wrap items-center justify-between gap-6 p-8">
         <div>
-          <p className={`${heading} text-2xl md:text-3xl`}>Try every feature for 7 days</p>
-          <p className="mt-2 text-muted">Start with the Starter week. Pay by UPI, card or netbanking; nothing renews by itself.</p>
+          <p className={`${heading} text-2xl md:text-3xl`}>Start for 30 days</p>
+          <p className="mt-2 text-muted">Start with the 30-day Starter, then open every stock with Pro. Pay by UPI, card or netbanking; nothing renews by itself.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href="/register" className="btn group inline-flex items-center gap-2 px-6 py-3">Get started<Arrow /></Link>

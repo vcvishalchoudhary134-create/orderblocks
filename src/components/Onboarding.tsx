@@ -355,7 +355,7 @@ function Plans({ plans, value, onPick }: { plans: Plan[]; value: string; onPick:
             <span className="font-semibold">{p.name}</span>
             <span className="mt-1 text-3xl font-bold">{rupees(p.amount)}</span>
             <span className="text-xs text-muted">for {p.days} days, about {rupees(Math.round(p.amount / p.days))}/day</span>
-            <span className="mt-3 text-sm text-ink/80">{p.id === "trial" ? "Every feature for a week. Once per account, ends by itself." : "Every F&O stock and zone, the market map and the journal"}</span>
+            <span className="mt-3 text-sm text-ink/80">{p.id === "trial" ? "A small start for 30 days. See what it opens on the billing page." : "Every F&O stock and zone, the market map and the journal"}</span>
           </button>
         );
       })}

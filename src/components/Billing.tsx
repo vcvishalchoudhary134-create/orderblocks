@@ -10,18 +10,23 @@ import { payWithRazorpay } from "./razorpay";
 import { useSignedIn } from "./SignedIn";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-type Current = "free" | "pro" | "plus";
+type Current = "free" | "starter" | "pro" | "plus";
 
 const Tick = ({ className }: { className: string }) => (
   <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden className={`mt-0.5 shrink-0 ${className}`}>
     <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+const Lock = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden className="mt-0.5 shrink-0 text-muted">
+    <rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2.2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" strokeWidth="2.2" />
+  </svg>
+);
 const Icon = ({ d }: { d: string }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>
 );
 
-// Three paid plans in the style of a billing page: a one-time Starter week, Pro (the main plan) and Pro + Telegram,
+// Three paid plans in the style of a billing page: Starter (a small 30-day entry plan, with what Pro adds shown locked), Pro (the main plan) and Pro + Telegram,
 // with a monthly/yearly switch. With Razorpay keys set, Pay opens Razorpay Checkout (UPI, cards, netbanking) and the plan
 // starts as soon as the payment is confirmed. Without them, payment is manual: UPI plus a reference an admin checks.
 // On the public pricing section (`preview`) the buttons lead to sign-up, or to the billing page, instead of paying.
@@ -34,7 +39,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
   trialUsed: boolean;
   wanted?: string;
   payLinks: Record<string, string>;
-  features: { trial: string[]; pro: string[]; plus: string[] };
+  features: { trial: string[]; trialLocked?: string[]; pro: string[]; plus: string[] };
   preview?: boolean;
 }) {
   const signedIn = useSignedIn();
@@ -77,7 +82,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
 
   const card = (o: {
     key: string; title: string; sub: string; icon: string; tone: string; price: string; per: string; strike?: string;
-    perDay?: string; list: string[]; badge?: string; hero?: boolean; active: boolean; button: React.ReactNode; note?: string;
+    perDay?: string; list: string[]; locked?: string[]; badge?: string; hero?: boolean; active: boolean; button: React.ReactNode; note?: string;
   }) => (
     <div
       key={o.key}
@@ -101,6 +106,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
       </div>
       <ul className="mb-5 space-y-2 text-[13px]">
         {o.list.map((t, i) => <li key={t} className={`flex gap-2.5 ${i === 0 && o.hero ? "font-semibold" : "text-ink/85"}`}><Tick className={o.hero ? "text-accent" : "text-muted"} />{t}</li>)}
+        {o.locked?.map((t) => <li key={t} className="flex gap-2.5 text-muted/80"><Lock /><span>{t} <span className="text-[11px]">· Pro</span></span></li>)}
       </ul>
       <div className="mt-auto">{o.button}</div>
       {o.note && <p className="mt-2 text-center text-[11px] text-muted">{o.note}</p>}
@@ -109,7 +115,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
 
   const pay = (p: Plan, label: string, style: string, off?: string) => link ? (
     <Link href={link} className={`block w-full rounded-xl py-2.5 text-center text-xs font-bold transition ${style}`}>
-      {p.id === "trial" ? "Start the 7-day Starter →" : `Choose ${p.tier === "plus" ? "Pro + Telegram" : "Pro"} →`}
+      {p.id === "trial" ? "Start the 30-day Starter →" : `Choose ${p.tier === "plus" ? "Pro + Telegram" : "Pro"} →`}
     </Link>
   ) : (
     <button
@@ -151,10 +157,10 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
 
       <div className="grid gap-4 pt-2 sm:grid-cols-2 xl:grid-cols-3">
         {card({
-          key: "trial", title: "Starter", sub: "Every Pro feature for a week", icon: "M12 8v4l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z", tone: "bg-sky-400/15 text-sky-300",
-          price: inr(by("trial").amount), per: "/7 days", perDay: perDay(by("trial")), list: features.trial, badge: "Try it", active: false,
-          button: pay(by("trial"), `Pay ${inr(by("trial").amount)} · 7 days →`, "border border-sky-400/40 text-sky-200 hover:bg-sky-400/10", trialUsed ? "Already used" : current !== "free" ? "You're on a paid plan" : undefined),
-          note: "Once per account. Ends by itself.",
+          key: "trial", title: "Starter", sub: "A small start: the day's top setups", icon: "M12 8v4l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z", tone: "bg-sky-400/15 text-sky-300",
+          price: inr(by("trial").amount), per: "/30 days", perDay: perDay(by("trial")), list: features.trial, locked: features.trialLocked, badge: "Try it", active: current === "starter",
+          button: pay(by("trial"), `${current === "starter" ? "Add" : "Pay"} ${inr(by("trial").amount)} · 30 days →`, "border border-sky-400/40 text-sky-200 hover:bg-sky-400/10", current === "pro" || current === "plus" ? "Pro is already open" : undefined),
+          note: current === "starter" ? "Upgrade to Pro to open every stock, the journal and the tools." : "One-time payment. Ends by itself; buy again any month.",
         })}
         {card({
           key: "pro", title: "Pro", sub: "Every stock, every zone", icon: "M4 18h16M4 15L3 7l5 4 4-6 4 6 5-4-1 8z", tone: "bg-accent text-[#0e1200] shadow-[0_8px_24px_-8px_var(--accent)]",

@@ -157,6 +157,8 @@ export type Scan = {
   rows: Row[];
   tops: Detail[];
   locked: boolean;
+  // Starter only (added by /api/scan): today's own picks and how many are left.
+  starter?: { picks: string[]; picksLeft: number; perDay: number };
   up: number;
   down: number;
   total: number;

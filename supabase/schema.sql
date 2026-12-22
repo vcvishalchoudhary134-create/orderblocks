@@ -106,3 +106,23 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users
 -- Razorpay: a payment row is created with the order (status 'created') and approved once Razorpay confirms it.
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'upi';
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_id TEXT;
+
+-- Starter (₹99, 30 days) is the small entry plan: Pro features need full_until, which only Pro, Pro + Telegram
+-- and admin grants move. paid_until still says the account may use the app at all.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS full_until BIGINT NOT NULL DEFAULT 0;
+-- Once: everyone who had paid before this change keeps the full plan they bought (old Starter was every feature).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM settings WHERE key = 'fullUntilBackfilled') THEN
+    UPDATE users SET full_until = GREATEST(paid_until, plus_until);
+    INSERT INTO settings (key, value) VALUES ('fullUntilBackfilled', '1');
+  END IF;
+END $$;
+
+-- The stocks a Starter account opened on each day (IST), so it can open only a few of its own choice.
+CREATE TABLE IF NOT EXISTS starter_picks (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  PRIMARY KEY (user_id, day, symbol)
+);
+ALTER TABLE starter_picks ENABLE ROW LEVEL SECURITY;

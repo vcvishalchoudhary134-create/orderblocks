@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Candle, Zone } from "@/lib/engine";
 import type { Detail, Row } from "@/lib/feed";
 import { clock, distance, distanceLabel, percent, price } from "@/lib/format";
+import Link from "next/link";
 import Chart from "./Chart";
 
 // `version` changes after every scan, so an open chart follows new prices.
@@ -22,6 +23,8 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
   const [tf, setTf] = useState<5 | 15 | 60>(5);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
+  // Starter: the stock is past today's own picks. Holds the reason shown with the upgrade link.
+  const [locked, setLocked] = useState<string | null>(null);
 
   useEffect(() => ref.current?.showModal(), []);
   useEffect(() => {
@@ -30,6 +33,7 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
       .then(async (res) => {
         setFailed(!res.ok);
         if (res.ok) setDetail(await res.json());
+        else if (res.status === 403) setLocked((await res.json().catch(() => ({}))).error ?? "This stock needs Pro.");
       })
       .catch(() => {
         if (!abort.signal.aborted) setFailed(true);
@@ -139,9 +143,19 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
           </dl>
         </>
       ) : (
-        <p className="grid h-[500px] place-items-center text-sm text-muted">
-          {failed ? "This chart could not be loaded. Close it and try again." : "Loading candles…"}
-        </p>
+        locked ? (
+          <div className="grid h-[500px] place-items-center p-6 text-center">
+            <div className="max-w-sm space-y-4">
+              <p className="text-3xl" aria-hidden>🔒</p>
+              <p className="text-sm text-ink/90">{locked}</p>
+              <Link href="/checkout?plan=monthly" className="btn inline-block px-5 py-2 text-sm">Unlock every stock with Pro →</Link>
+            </div>
+          </div>
+        ) : (
+          <p className="grid h-[500px] place-items-center text-sm text-muted">
+            {failed ? "This chart could not be loaded. Close it and try again." : "Loading candles…"}
+          </p>
+        )
       )}
     </dialog>
   );

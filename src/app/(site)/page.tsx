@@ -85,7 +85,7 @@ async function structuredData() {
       applicationCategory: "FinanceApplication", operatingSystem: "Web",
       description: `Scans ${STOCK_COUNT} NSE F&O stocks for order block zones and liquidity sweeps. Analysis only, not investment advice.`,
       offers: [
-        { "@type": "Offer", name: "Starter, 7 days", price: settings.trial, priceCurrency: "INR" },
+        { "@type": "Offer", name: "Starter, 30 days", price: settings.trial, priceCurrency: "INR" },
         { "@type": "Offer", name: "Pro monthly", price: settings.monthly, priceCurrency: "INR" },
         { "@type": "Offer", name: "Pro yearly", price: settings.yearly, priceCurrency: "INR" },
       ] },
@@ -146,7 +146,7 @@ export default async function Home() {
               </a>
             </div>
             <dl className="mt-8 flex justify-center gap-10 md:justify-start">
-              {[[String(STOCK_COUNT), "F&O stocks"], ["2 min", "refresh"], [rupees(trial), "7-day Starter"]].map(([v, l]) => (
+              {[[String(STOCK_COUNT), "F&O stocks"], ["2 min", "refresh"], [rupees(trial), "30-day Starter"]].map(([v, l]) => (
                 <div key={l} className="flex flex-col-reverse">
                   <dt className="mt-1 text-xs text-muted">{l}</dt>
                   <dd className="font-serif text-2xl font-semibold text-ink md:text-3xl">{v}</dd>

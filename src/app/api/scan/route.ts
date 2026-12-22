@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { currentUser, hasFullAccess, isPaid } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { ensureFresh, ready, scan } from "@/lib/feed";
+import { STARTER, todaysPicks } from "@/lib/starter";
 
 export async function GET() {
   const user = await currentUser();
@@ -11,5 +12,10 @@ export async function GET() {
   await ready();
   after(() => ensureFresh());
   const watch = (await all<{ symbol: string }>("SELECT symbol FROM watchlist WHERE user_id = ? ORDER BY pos", user.id)).map((r) => r.symbol);
-  return Response.json({ ...scan(await hasFullAccess(user)), watch });
+  if (await hasFullAccess(user)) return Response.json({ ...scan(true), watch });
+  // Starter: the locked board, with today's own picks added so they show in the watchlist and on the map.
+  const base = scan(false);
+  const picks = await todaysPicks(user.id);
+  const extra = picks.length ? scan(true).rows.filter((r) => picks.includes(r.symbol) && !base.rows.some((b) => b.symbol === r.symbol)) : [];
+  return Response.json({ ...base, rows: [...base.rows, ...extra], watch, starter: { picks, picksLeft: Math.max(0, STARTER.picksPerDay - picks.length), perDay: STARTER.picksPerDay } });
 }

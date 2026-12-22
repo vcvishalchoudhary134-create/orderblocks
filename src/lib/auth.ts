@@ -14,12 +14,14 @@ export type User = {
   blocked: number;
   paid_until: number;
   plus_until: number;
+  // Pro features (every stock, journal, tools). Starter moves only paid_until. See src/lib/starter.ts.
+  full_until: number;
   created_at: number;
   // The answers from the welcome questions, as JSON. Null until they are finished.
   onboarding: string | null;
 };
 
-const COLUMNS = "id, email, name, role, blocked, paid_until, plus_until, created_at, onboarding";
+const COLUMNS = "id, email, name, role, blocked, paid_until, plus_until, full_until, created_at, onboarding";
 
 // The user whose account an admin has open ("Log in as" in the admin panel), or null.
 export const viewedUser = cache(async (): Promise<User | null> => {
@@ -59,7 +61,9 @@ export async function requireAdmin() {
 
 // The app is paid only: a plan (Starter, Pro or Pro + Telegram) that has not ended, or an admin.
 export const isPaid = (user: User) => user.role === "admin" || user.paid_until > Date.now() || user.plus_until > Date.now();
-export const hasFullAccess = async (user: User) => isPaid(user);
+// Every stock and every tool: Pro, Pro + Telegram or an admin. Starter is paid but not full.
+export const hasFullAccess = async (user: User) =>
+  user.role === "admin" || user.full_until > Date.now() || user.plus_until > Date.now();
 
 // App pages: signed in, the welcome questions answered (they end on the plan), and a plan paid for.
 // Without one the person is sent to the billing page; welcome, checkout and account stay open.

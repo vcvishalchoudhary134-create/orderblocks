@@ -150,8 +150,10 @@ export default function Dashboard() {
       {scan && !scan.open && !loading && !problem && <ClosedNote last={scan.lastCandle} />}
       {scan?.locked && (
         <p className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-sm">
-          You are seeing the top 3 on each side. Premium shows every stock.
-          <Link href="/checkout" className="font-semibold text-accent underline underline-offset-4">See premium</Link>
+          {scan.starter
+            ? `Starter: the top 3 on each side, plus ${scan.starter.picksLeft} of ${scan.starter.perDay} stocks of your choice left today (search to open one). Pro shows every stock.`
+            : "You are seeing the top 3 on each side. Premium shows every stock."}
+          <Link href="/checkout?plan=monthly" className="font-semibold text-accent underline underline-offset-4">{scan.starter ? "Upgrade to Pro" : "See premium"}</Link>
         </p>
       )}
 

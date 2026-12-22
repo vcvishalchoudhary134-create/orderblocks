@@ -6,9 +6,11 @@ import { allPlans, getSettings } from "./settings";
 
 type Db = { run: typeof run };
 
-// Adds paid days to Pro; a "plus" plan (Pro + Telegram) adds the Telegram days as well.
-export async function extend(userId: number, days: number, plus = false, db: Db = { run }) {
+// Adds paid days. Every plan but Starter ("trial") also adds the Pro (full) days; a "plus" plan (Pro + Telegram)
+// adds the Telegram days as well.
+export async function extend(userId: number, days: number, plus = false, db: Db = { run }, full = true) {
   await db.run("UPDATE users SET paid_until = GREATEST(paid_until, ?) + ? WHERE id = ?", Date.now(), days * 86400_000, userId);
+  if (full) await db.run("UPDATE users SET full_until = GREATEST(full_until, ?) + ? WHERE id = ?", Date.now(), days * 86400_000, userId);
   if (plus) await db.run("UPDATE users SET plus_until = GREATEST(plus_until, ?) + ? WHERE id = ?", Date.now(), days * 86400_000, userId);
 }
 
@@ -28,7 +30,7 @@ export async function activateOrder(orderId: string, paymentId: string) {
     if (row.status === "approved") return true;
     if (payment.amount !== row.amount * 100) throw new Error("The amount paid does not match the plan.");
     await db.run("UPDATE payments SET status = 'approved', payment_id = ? WHERE id = ?", payment.id, row.id);
-    await extend(row.user_id, row.days, plans.find((p) => p.id === row.plan)?.tier === "plus", db);
+    await extend(row.user_id, row.days, plans.find((p) => p.id === row.plan)?.tier === "plus", db, row.plan !== "trial");
     return { user: row.user_id, amount: row.amount, plan: row.plan, test: row.mode === "test" };
   }).then(async (done) => {
     if (done === true) return true;

@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/register">) {
   const next = String((await searchParams).next ?? "/app/home");
   return (
     <AuthShell
-      kicker="Get started" title={`From ${STOCK_COUNT} charts to`} accent="a few." heading="Create account" sub={`Plans from ${rupees((await getSettings()).trial)} for 7 days. Nothing renews by itself.`}
+      kicker="Get started" title={`From ${STOCK_COUNT} charts to`} accent="a few." heading="Create account" sub={`Plans from ${rupees((await getSettings()).trial)} for 30 days. Nothing renews by itself.`}
       lead="OrderBlocks scans the F&O list for order block zones and liquidity sweeps, so you only open the charts that matter."
     >
       {(await googleEnabled()) && <GoogleButton next={next} />}

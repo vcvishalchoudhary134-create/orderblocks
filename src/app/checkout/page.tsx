@@ -4,7 +4,7 @@ import { razorpayReady } from "@/lib/razorpay";
 import Billing from "@/components/Billing";
 import { SITE } from "@/content/site";
 import { requireUser } from "@/lib/auth";
-import { all, get } from "@/lib/db";
+import { all } from "@/lib/db";
 import { date } from "@/lib/format";
 import { planFeatures } from "@/lib/plan-features";
 import { allPlans, getSettings, rupees } from "@/lib/settings";
@@ -26,8 +26,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
   const settings = await getSettings();
   const plans = allPlans(settings);
   const now = new Date().getTime();
-  const current = user.plus_until > now ? "plus" : user.paid_until > now ? "pro" : "free";
-  const trialUsed = !!(await get("SELECT 1 FROM payments WHERE user_id = ? AND plan = 'trial' AND status IN ('pending', 'approved')", user.id));
+  const current = user.plus_until > now ? "plus" : user.full_until > now || (user.role === "admin" && user.paid_until > now) ? "pro" : user.paid_until > now ? "starter" : "free";
   const payments = await all<{ id: number; amount: number; days: number; plan: string | null; reference: string; status: string; created_at: number }>(
     "SELECT id, amount, days, plan, reference, status, created_at FROM payments WHERE user_id = ? AND status != 'created' ORDER BY id DESC LIMIT 20", user.id,
   );
@@ -35,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
     p.id, `upi://pay?${new URLSearchParams({ pa: settings.upi, pn: SITE.name, am: String(p.amount), cu: "INR" })}`,
   ]));
   const features = planFeatures();
-  const until = current === "plus" ? date(user.plus_until) : current === "pro" ? date(user.paid_until) : "";
+  const until = current === "plus" ? date(user.plus_until) : current === "pro" ? date(Math.max(user.full_until, user.paid_until)) : current === "starter" ? date(user.paid_until) : "";
 
   return (
     <>
@@ -47,7 +46,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
         </header>
         <main className="mx-auto max-w-6xl space-y-8 p-4 md:py-8">
           <Billing
-            plans={plans} upi={settings.upi} razorpay={razorpayReady()} current={current} until={until} trialUsed={trialUsed}
+            plans={plans} upi={settings.upi} razorpay={razorpayReady()} current={current} until={until} trialUsed={false}
             features={features} wanted={typeof wanted === "string" ? wanted : undefined} payLinks={payLinks}
           />
 

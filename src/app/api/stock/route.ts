@@ -1,6 +1,8 @@
 import { after, type NextRequest } from "next/server";
 import { currentUser, hasFullAccess, isPaid } from "@/lib/auth";
 import { detail, ensureFresh, lookup, ready, scan } from "@/lib/feed";
+import { starterLimitText, starterMayOpen } from "@/lib/starter";
+import { INSTRUMENTS } from "@/lib/universe";
 
 export async function GET(request: NextRequest) {
   const user = await currentUser();
@@ -11,8 +13,10 @@ export async function GET(request: NextRequest) {
   after(() => ensureFresh());
   const q = request.nextUrl.searchParams;
   const symbol = q.get("symbol") ?? "";
-  if (!await hasFullAccess(user) && !scan(false).rows.some((r) => r.symbol === symbol))
-    return Response.json({ error: "Premium only" }, { status: 403 });
+  // Starter: the day's top setups and indices, plus a few stocks of its own choice a day.
+  if (!await hasFullAccess(user) && !scan(false).rows.some((r) => r.symbol === symbol)
+    && !(INSTRUMENTS.some((i) => i.symbol === symbol) && await starterMayOpen(user.id, symbol, true)))
+    return Response.json({ error: `Today's picks are used up. ${starterLimitText}`, upgrade: true }, { status: 403 });
   // A stock outside the scan (opened from search) is loaded on demand.
   await lookup(symbol);
   const data = detail(symbol, q.get("tf") === "15" ? 15 : q.get("tf") === "60" ? 60 : 5);
