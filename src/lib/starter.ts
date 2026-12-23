@@ -1,5 +1,6 @@
-import { all, run } from "./db";
+import { all, get, run } from "./db";
 import type { User } from "./auth";
+import type { Plan } from "./settings";
 
 // Starter (₹99 for 30 days) is the entry plan: the day's top setups, Nifty and Bank Nifty, and a few stocks of
 // the user's own choice each day. Pro opens everything. The limits are explained on the billing page only.
@@ -36,3 +37,17 @@ export async function starterMayOpen(userId: number, symbol: string, record: boo
 }
 
 export const starterLimitText = `Starter opens the day's top setups and ${STARTER.picksPerDay} stocks of your choice a day. Pro opens every F&O stock.`;
+
+// Upgrading from Starter: what was paid for Starter in the last 30 days comes off the Pro price. The Starter
+// days still left end when Pro starts (endStarter), so the same days are not paid back and used as well.
+export async function starterCredit(user: User, now = Date.now()) {
+  if (!isStarter(user, now)) return 0;
+  const paid = await get<{ amount: number }>(
+    "SELECT amount FROM payments WHERE user_id = ? AND plan = 'trial' AND status = 'approved' AND created_at > ? ORDER BY id DESC LIMIT 1",
+    user.id, now - STARTER.days * 86400_000,
+  );
+  return paid?.amount ?? 0;
+}
+
+// The price to pay for a plan after the Starter credit. Starter itself is never reduced.
+export const amountDue = (plan: Plan, credit: number) => (plan.id === "trial" ? plan.amount : Math.max(1, plan.amount - credit));

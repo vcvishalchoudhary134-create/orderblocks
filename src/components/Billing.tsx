@@ -30,8 +30,10 @@ const Icon = ({ d }: { d: string }) => (
 // with a monthly/yearly switch. With Razorpay keys set, Pay opens Razorpay Checkout (UPI, cards, netbanking) and the plan
 // starts as soon as the payment is confirmed. Without them, payment is manual: UPI plus a reference an admin checks.
 // On the public pricing section (`preview`) the buttons lead to sign-up, or to the billing page, instead of paying.
-export default function Billing({ plans, upi, razorpay, current, until, trialUsed, wanted, payLinks, features, preview }: {
+export default function Billing({ plans, upi, razorpay, current, until, trialUsed, wanted, payLinks, features, preview, credit = 0 }: {
   plans: Plan[];
+  // Rupees off Pro for a Starter plan bought in the last 30 days (src/lib/starter.ts). The server charges the same.
+  credit?: number;
   upi: string;
   razorpay: boolean;
   current: Current;
@@ -45,6 +47,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
   const signedIn = useSignedIn();
   const link = preview ? (signedIn ? "/checkout" : "/register?next=/checkout") : undefined;
   const by = (id: string) => plans.find((p) => p.id === id)!;
+  const due = (p: Plan) => (p.id === "trial" || !credit ? p.amount : Math.max(1, p.amount - credit));
   const [cycle, setCycle] = useState<"monthly" | "yearly">(wanted?.endsWith("yearly") ? "yearly" : "monthly");
   const [chosen, setChosen] = useState<Plan | null>(null);
   const yearly = cycle === "yearly";
@@ -125,7 +128,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
       {!open ? "Payments open soon" : off ?? (busy === p.id ? "Opening Razorpay…" : label)}
     </button>
   );
-  const perDay = (p: Plan) => `${inr(Math.round(p.amount / p.days))}/day`;
+  const perDay = (p: Plan) => `${inr(Math.round(due(p) / p.days))}/day`;
 
   return (
     <div className="space-y-6">
@@ -164,16 +167,16 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
         })}
         {card({
           key: "pro", title: "Pro", sub: "Every stock, every zone", icon: "M4 18h16M4 15L3 7l5 4 4-6 4 6 5-4-1 8z", tone: "bg-accent text-[#0e1200] shadow-[0_8px_24px_-8px_var(--accent)]",
-          price: inr(pro.amount), per: yearly ? "/year" : "/month", strike: yearly && proSave > 0 ? inr(Math.round((by("monthly").amount * 365) / 30)) : undefined,
+          price: inr(due(pro)), per: yearly ? "/year" : "/month", strike: credit ? inr(pro.amount) : yearly && proSave > 0 ? inr(Math.round((by("monthly").amount * 365) / 30)) : undefined,
           perDay: perDay(pro), list: features.pro, badge: yearly && proSave > 0 ? `Best value · save ${proSave}%` : "Most popular", hero: true, active: current === "pro",
-          button: pay(pro, `${current === "pro" ? "Add" : "Pay"} ${inr(pro.amount)} · ${pro.days} days →`, "btn text-sm shadow-[0_10px_30px_-12px_var(--accent)]", current === "plus" ? "Included in your plan" : undefined),
-          note: razorpay ? "One-time payment by UPI, card or netbanking. No autopay." : "One-time UPI payment. No autopay.",
+          button: pay(pro, `${current === "pro" ? "Add" : "Pay"} ${inr(due(pro))} · ${pro.days} days →`, "btn text-sm shadow-[0_10px_30px_-12px_var(--accent)]", current === "plus" ? "Included in your plan" : undefined),
+          note: credit ? `Your ${inr(credit)} Starter payment is taken off. Pro starts today.` : razorpay ? "One-time payment by UPI, card or netbanking. No autopay." : "One-time UPI payment. No autopay.",
         })}
         {card({
           key: "plus", title: "Pro + Telegram", sub: "Pro plus the members' group", icon: "M21 4L3 11l6 2 2 6 3-4 5 4 2-15zM9 13l9-6", tone: "bg-violet-400/15 text-violet-300",
-          price: inr(plus.amount), per: yearly ? "/year" : "/month", strike: yearly && plusSave > 0 ? inr(Math.round((by("plus").amount * 365) / 30)) : undefined,
+          price: inr(due(plus)), per: yearly ? "/year" : "/month", strike: credit ? inr(plus.amount) : yearly && plusSave > 0 ? inr(Math.round((by("plus").amount * 365) / 30)) : undefined,
           perDay: perDay(plus), list: features.plus, active: current === "plus",
-          button: pay(plus, `${current === "plus" ? "Add" : "Pay"} ${inr(plus.amount)} · ${plus.days} days →`, "border border-violet-400/40 text-violet-200 hover:bg-violet-400/10"),
+          button: pay(plus, `${current === "plus" ? "Add" : "Pay"} ${inr(due(plus))} · ${plus.days} days →`, "border border-violet-400/40 text-violet-200 hover:bg-violet-400/10"),
           note: razorpay ? "One-time payment by UPI, card or netbanking. No autopay." : "One-time UPI payment. No autopay.",
         })}
       </div>
@@ -183,13 +186,13 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">
               Pay for {chosen.id === "trial" ? "Starter · 7 days" : chosen.tier === "plus" ? `Pro + Telegram · ${chosen.days} days` : `Pro · ${chosen.days} days`} ·{" "}
-              <span className="font-mono text-accent">{inr(chosen.amount)}</span>
+              <span className="font-mono text-accent">{inr(due(chosen))}</span>
             </h2>
             <button type="button" onClick={() => setChosen(null)} className="cursor-pointer text-xs text-muted hover:text-ink">Cancel</button>
           </div>
           <ActionForm action={submitPayment} button="I have paid" className="mt-5">
             <input type="hidden" name="plan" value={chosen.id} />
-            <p className="flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"><span className="grid size-6 place-items-center rounded-md bg-accent/15 text-xs text-accent">1</span>Pay {inr(chosen.amount)} by UPI</p>
+            <p className="flex items-center gap-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"><span className="grid size-6 place-items-center rounded-md bg-accent/15 text-xs text-accent">1</span>Pay {inr(due(chosen))} by UPI</p>
             <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
               <span className="text-sm text-muted">Send it to</span>
               <b className="select-all font-mono">{upi}</b>

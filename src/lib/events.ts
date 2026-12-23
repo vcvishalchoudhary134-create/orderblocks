@@ -31,6 +31,8 @@ export const eventsReady = () =>
     .then(() => run("ALTER TABLE payments ADD COLUMN IF NOT EXISTS note TEXT"))
     // Razorpay test or live keys. Test payments open the plan but never count as revenue.
     .then(() => run("ALTER TABLE payments ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'live'"))
+    // Rupees taken off a Pro payment for a Starter plan bought in the last 30 days (src/lib/starter.ts).
+    .then(() => run("ALTER TABLE payments ADD COLUMN IF NOT EXISTS credit INTEGER NOT NULL DEFAULT 0"))
     .catch((e) => {
       state.schemaV2 = undefined;
       throw e;

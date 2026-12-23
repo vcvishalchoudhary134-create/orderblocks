@@ -4,6 +4,7 @@ import { razorpayReady } from "@/lib/razorpay";
 import Billing from "@/components/Billing";
 import { SITE } from "@/content/site";
 import { requireUser } from "@/lib/auth";
+import { amountDue, starterCredit } from "@/lib/starter";
 import { all } from "@/lib/db";
 import { date } from "@/lib/format";
 import { planFeatures } from "@/lib/plan-features";
@@ -30,8 +31,9 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
   const payments = await all<{ id: number; amount: number; days: number; plan: string | null; reference: string; status: string; created_at: number }>(
     "SELECT id, amount, days, plan, reference, status, created_at FROM payments WHERE user_id = ? AND status != 'created' ORDER BY id DESC LIMIT 20", user.id,
   );
+  const credit = await starterCredit(user);
   const payLinks = Object.fromEntries(plans.map((p) => [
-    p.id, `upi://pay?${new URLSearchParams({ pa: settings.upi, pn: SITE.name, am: String(p.amount), cu: "INR" })}`,
+    p.id, `upi://pay?${new URLSearchParams({ pa: settings.upi, pn: SITE.name, am: String(amountDue(p, credit)), cu: "INR" })}`,
   ]));
   const features = planFeatures();
   const until = current === "plus" ? date(user.plus_until) : current === "pro" ? date(Math.max(user.full_until, user.paid_until)) : current === "starter" ? date(user.paid_until) : "";
@@ -46,7 +48,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
         </header>
         <main className="mx-auto max-w-6xl space-y-8 p-4 md:py-8">
           <Billing
-            plans={plans} upi={settings.upi} razorpay={razorpayReady()} current={current} until={until} trialUsed={false}
+            plans={plans} upi={settings.upi} razorpay={razorpayReady()} current={current} until={until} trialUsed={false} credit={credit}
             features={features} wanted={typeof wanted === "string" ? wanted : undefined} payLinks={payLinks}
           />
 

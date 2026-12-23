@@ -106,6 +106,8 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users
 -- Razorpay: a payment row is created with the order (status 'created') and approved once Razorpay confirms it.
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'upi';
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_id TEXT;
+-- Rupees taken off a Pro payment for a Starter plan bought in the last 30 days.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS credit INTEGER NOT NULL DEFAULT 0;
 
 -- Starter (₹99, 30 days) is the small entry plan: Pro features need full_until, which only Pro, Pro + Telegram
 -- and admin grants move. paid_until still says the account may use the app at all.

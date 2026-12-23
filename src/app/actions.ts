@@ -8,7 +8,8 @@ import { currentUser, isPaid, requireAdmin, requireUser, viewedUser } from "@/li
 import { get, run, transaction } from "@/lib/db";
 import { checkPassword } from "@/lib/password";
 import { cleanAnswers, completeOnboarding, PLAN_STEP, saveOnboarding } from "@/lib/onboarding";
-import { activateOrder, extend } from "@/lib/payments";
+import { activateOrder, endStarter, extend } from "@/lib/payments";
+import { amountDue, starterCredit } from "@/lib/starter";
 import { createOrder, paymentMode, razorpayKeyId, razorpayReady } from "@/lib/razorpay";
 import { adminClient, authClient } from "@/lib/supabase";
 import { allPlans, getSettings } from "@/lib/settings";
@@ -146,9 +147,11 @@ export async function submitPayment(_: Message, form: FormData): Promise<Message
   if (!plan) return fail("Choose a plan.");
   const reference = text(form, "reference");
   if (!/^\d{12}$/.test(reference)) return fail("Enter the 12-digit UPI reference number from your payment app.");
+  await eventsReady();
+  const credit = plan.id === "trial" ? 0 : await starterCredit(user);
   const result = await run(
-    "INSERT INTO payments (user_id, days, amount, reference, created_at, plan) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
-    user.id, plan.days, plan.amount, reference, Date.now(), plan.id,
+    "INSERT INTO payments (user_id, days, amount, reference, created_at, plan, credit) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+    user.id, plan.days, amountDue(plan, credit), reference, Date.now(), plan.id, plan.amount - amountDue(plan, credit),
   );
   if (!result.changes) return fail("This reference number was already submitted.");
   revalidatePath("/admin");
@@ -162,13 +165,14 @@ export async function startRazorpay(planId: string) {
   const plan = allPlans(await getSettings()).find((p) => p.id === planId);
   if (!plan) return { error: "Choose a plan." };
   try {
-    const order = await createOrder(plan.amount, `u${user.id}-${Date.now()}`, { user: String(user.id), plan: plan.id });
     await eventsReady();
+    const due = amountDue(plan, plan.id === "trial" ? 0 : await starterCredit(user));
+    const order = await createOrder(due, `u${user.id}-${Date.now()}`, { user: String(user.id), plan: plan.id });
     await run(
-      "INSERT INTO payments (user_id, days, amount, reference, status, created_at, plan, provider, mode) VALUES (?, ?, ?, ?, 'created', ?, ?, 'razorpay', ?)",
-      user.id, plan.days, plan.amount, order.id, Date.now(), plan.id, paymentMode(),
+      "INSERT INTO payments (user_id, days, amount, reference, status, created_at, plan, provider, mode, credit) VALUES (?, ?, ?, ?, 'created', ?, ?, 'razorpay', ?, ?)",
+      user.id, plan.days, due, order.id, Date.now(), plan.id, paymentMode(), plan.amount - due,
     );
-    await track("checkout_open", user.id, `${plan.name}${paymentMode() === "test" ? " (test mode)" : ""}`, plan.amount);
+    await track("checkout_open", user.id, `${plan.name}${plan.amount > due ? `, Starter credit ₹${plan.amount - due}` : ""}${paymentMode() === "test" ? " (test mode)" : ""}`, due);
     return { order: order.id, amount: order.amount, key: razorpayKeyId(), plan: plan.name, name: user.name, email: user.email };
   } catch {
     return { error: "Could not start the payment. Please try again." };
@@ -210,15 +214,17 @@ export async function decidePayment(form: FormData) {
   const id = Number(form.get("id"));
   const approve = form.get("decision") === "approve";
   const plans = allPlans(await getSettings());
+  await eventsReady();
   const started = await transaction(async (db) => {
     // FOR UPDATE: two clicks at once cannot both approve it.
-    const payment = await db.get<{ user_id: number; days: number; plan: string | null }>(
-      "SELECT user_id, days, plan FROM payments WHERE id = ? AND status = 'pending' FOR UPDATE", id,
+    const payment = await db.get<{ user_id: number; days: number; plan: string | null; credit: number }>(
+      "SELECT user_id, days, plan, credit FROM payments WHERE id = ? AND status = 'pending' FOR UPDATE", id,
     );
     if (!payment) return;
     await db.run("UPDATE payments SET status = ? WHERE id = ?", approve ? "approved" : "rejected", id);
     await track("admin", payment.user_id, `${approve ? "Approved" : "Rejected"} UPI payment #${id}`);
     if (!approve) return;
+    if (payment.credit > 0) await endStarter(payment.user_id, db);
     await extend(payment.user_id, payment.days, plans.find((p) => p.id === payment.plan)?.tier === "plus", db, payment.plan !== "trial");
     return payment.user_id;
   });
