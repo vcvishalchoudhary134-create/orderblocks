@@ -9,7 +9,17 @@ export default function ActionForm({ action, button, className, children }: {
   className?: string;
   children: React.ReactNode;
 }) {
-  const [message, run, pending] = useActionState(action, null);
+  // A reply that is not the server action's (an error page, a timeout, or a new deploy that replaced the code
+  // this page was loaded with) used to throw "An unexpected response was received from the server" and break the
+  // page. It now shows as a message; Next's own redirects (sign-in done) still go through.
+  const [message, run, pending] = useActionState(async (previous: Message, form: FormData): Promise<Message> => {
+    try {
+      return await action(previous, form);
+    } catch (e) {
+      if (typeof e === "object" && e && "digest" in e && String(e.digest).startsWith("NEXT_")) throw e;
+      return { ok: false, text: "Could not reach the server. Please try again; if this keeps happening, reload the page." };
+    }
+  }, null);
   return (
     <form
       className={className}

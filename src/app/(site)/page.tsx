@@ -104,7 +104,12 @@ export default async function Home() {
   const { trial } = await getSettings();
   return (
     <div className="overflow-x-clip">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+      {/* One object with @context at the top and the items in @graph: a bare list made scripts that read the page's
+          structured data (browser extensions among them) fail on ["@context"]. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": schema.map((item) => Object.fromEntries(Object.entries(item).filter(([key]) => key !== "@context"))),
+      }).replace(/</g, "\\u003c") }} />
       <section className="studio relative overflow-hidden">
         <Desk name={SITE.name} />
         <div className="relative z-10 mx-auto max-w-[1560px] px-6 md:px-12 pb-20 pt-14 text-center">
