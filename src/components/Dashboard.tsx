@@ -45,9 +45,13 @@ export default function Dashboard() {
   const rank = useSyncExternalStore(onRankChange, readRank, () => "score" as Rank);
 
   useEffect(() => {
+    // Every 20 s while the market is open, every 5 min while it is closed (the data only changes on the server's
+    // own refresh then), and not at all while the tab is hidden: it catches up as soon as the tab is shown again.
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     const poll = async () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
       let wait = 20_000;
       try {
         const res = await fetch("/api/scan");
@@ -59,16 +63,20 @@ export default function Dashboard() {
         setWatch(next.watch);
         check(next.rows, next.watch);
         setOffline(false);
+        if (!next.open) wait = 5 * 60_000;
         if (next.loading || !next.rows.length) wait = 2_000;
       } catch {
         if (!stopped) setOffline(true);
       }
       if (!stopped) timer = setTimeout(poll, wait);
     };
+    const back = () => !document.hidden && !stopped && void poll();
+    document.addEventListener("visibilitychange", back);
     void poll();
     return () => {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [router, check]);
 

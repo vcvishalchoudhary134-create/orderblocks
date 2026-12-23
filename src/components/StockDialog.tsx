@@ -7,6 +7,8 @@ import { clock, distance, distanceLabel, percent, price } from "@/lib/format";
 import Link from "next/link";
 import Chart from "./Chart";
 
+const LIVE_EVERY = 3000;
+
 // `version` changes after every scan, so an open chart follows new prices.
 export default function StockDialog({ symbol, row, version, open, watched, onWatch, onClose }: {
   symbol: string;
@@ -41,22 +43,27 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
     return () => abort.abort();
   }, [symbol, tf, version]);
 
-  // While the market is open, the forming candle is fetched every second and merged into the chart's last bar.
+  // While the market is open, the forming candle is fetched every 3 seconds and merged into the chart's last bar;
+  // not while the tab is hidden. (Every second cost most of the server time on Vercel's free plan.)
   const [live, setLive] = useState<Candle | null>(null);
   useEffect(() => {
     if (!open) return;
     let stopped = false;
     const tick = async () => {
+      if (document.hidden) return;
       try {
         const res = await fetch(`/api/live?symbol=${encodeURIComponent(symbol)}`);
         if (res.ok && !stopped) setLive(await res.json());
       } catch {}
     };
-    const id = setInterval(tick, 1000);
+    const id = setInterval(tick, LIVE_EVERY);
+    const back = () => void tick();
+    document.addEventListener("visibilitychange", back);
     void tick();
     return () => {
       stopped = true;
       clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [symbol, open]);
   const shown = useMemo(() => (detail && live ? merge(detail, live, tf) : detail), [detail, live, tf]);
