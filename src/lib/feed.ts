@@ -159,6 +159,10 @@ export type Scan = {
   locked: boolean;
   // Starter only (added by /api/scan): today's own picks and how many are left.
   starter?: { picks: string[]; picksLeft: number; perDay: number };
+  // Starter only: how many places each side of the board would fill on Pro, the names in those places (in
+  // strength order, after the stocks Starter can open), and Pro's price a day. Names only: no price, zone or
+  // level of a locked stock leaves the server, so the blurred figures around a name are made up.
+  teaser?: { bull: number; bear: number; names: { bull: string[]; bear: string[] }; proPerDay: number };
   up: number;
   down: number;
   total: number;

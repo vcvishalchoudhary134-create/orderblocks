@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Row, Scan } from "@/lib/feed";
-import { AT_ZONE, clock, distance, percent, price } from "@/lib/format";
+import { AT_ZONE, BOARD_SIZE, clock, distance, percent, price } from "@/lib/format";
 import Flow, { sectorsOf } from "./Flow";
-import HoverCard from "./HoverCard";
+import HoverCard, { LockedHoverCard } from "./HoverCard";
 import SearchStocks from "./SearchStocks";
 import MarketMap from "./MarketMap";
-import { Tile, TopCard } from "./Setup";
+import { AccessLocked, LockedTile, Tile, TopCard } from "./Setup";
 import StockDialog from "./StockDialog";
 import Watchlist, { useAlerts } from "./Watchlist";
 
@@ -86,16 +86,30 @@ export default function Dashboard() {
       })
       // By relative volume: stocks without volume data go last, ties by strength.
       .sort((a, b) => (rank === "rvol" ? (b.rvol ?? -1) - (a.rvol ?? -1) : 0) || b.score - a.score)
-      .slice(0, 20);
+      .slice(0, BOARD_SIZE);
   // Weakest to strongest, left to right: 13-20, 7-12, 4-6, then the top 3 as charts.
+  // On Starter the places Pro would fill are kept, as locked stand-ins (a number: their place among them).
   const board = (side: "bull" | "bear") => {
     const list = ranked(side);
-    return { list, columns: [list.slice(12), list.slice(6, 12), list.slice(3, 6)].filter((c) => c.length) };
+    const locked = scan?.teaser && !atZone ? Math.max(0, scan.teaser[side] - list.length) : 0;
+    const cells: (Row | number)[] = [...list, ...Array.from({ length: locked }, (_, i) => i)];
+    return { list, locked, columns: [cells.slice(12), cells.slice(6, 12), cells.slice(3, 6)].filter((c) => c.length) };
   };
+  // Starter: the stocks it cannot see, drawn on the market chart as blurred made-up lines (counts only).
+  const ghosts = scan?.teaser
+    ? { bull: Math.max(0, scan.up - stocks.filter((r) => r.fromOpen > 0).length), bear: Math.max(0, scan.down - stocks.filter((r) => r.fromOpen < 0).length) }
+    : undefined;
+  const onlyRows = (cells: (Row | number)[]) => cells.filter((c): c is Row => typeof c !== "number");
   const boards = { bull: board("bull"), bear: board("bear") };
+  // Starter: one "Access locked" card, centred on the board while either side has locked places.
+  const anyLocked = boards.bull.locked > 0 || boards.bear.locked > 0;
   const sectors = sectorsOf(stocks);
   const shared = { active: hover, onHover: setHover, onPick: setPicked };
   const peeked = peek ? stocks.find((r) => r.symbol === peek) : undefined;
+  // A locked place on the Starter board: "locked:<side>:<rank>".
+  const lockedPeek = peek?.startsWith("locked:")
+    ? { side: peek.split(":")[1] as "bull" | "bear", rank: Number(peek.split(":")[2]), symbol: peek.split(":")[3] || undefined }
+    : null;
   const peekRank = peeked?.side ? boards[peeked.side].list.indexOf(peeked) + 1 : 0;
   const toggleWatch = useCallback(async (symbol: string) => {
     const res = await fetch("/api/watch", { method: "POST", body: JSON.stringify({ symbol }) });
@@ -105,7 +119,7 @@ export default function Dashboard() {
 
   return (
     <main className="flex flex-col pb-20 md:pb-0 md:pl-[64px] xl:h-dvh xl:min-h-[560px]">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-1.5 text-sm pr-16 sm:pr-[184px]">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-1.5 min-h-12 text-sm pr-16 sm:pr-[184px]">
         <h1 className="font-display text-lg font-bold">Scanner</h1>
         {indices.map((r) => (
           <button key={r.symbol} onClick={() => setPicked(r.symbol)} className="cursor-pointer underline-offset-4 hover:underline">
@@ -133,13 +147,15 @@ export default function Dashboard() {
               </button>
             ))}
           </span>
-          <SearchStocks rows={rows} onPick={setPicked} />
+          <SearchStocks rows={rows} onPick={setPicked} locked={scan?.teaser ? [...(scan.teaser.names?.bull ?? []), ...(scan.teaser.names?.bear ?? [])] : undefined} />
           {/* Short, to keep the header on one line; the full sentence shows on hover and to screen readers. */}
           <span
-            role="status" className="flex items-center gap-2 whitespace-nowrap"
-            title={loading ? undefined : `${scan.open ? "Market open" : "Market closed"}, last candle ${clock(scan.lastCandle!, true)} · prices from ${scan.source}`}
+            role="status"
+            // Closed is the only place the page now says so (the banner was removed), so it is marked in amber.
+            className={`flex items-center gap-2 whitespace-nowrap ${!loading && !scan.open ? "rounded-full border border-amber-300/40 bg-amber-300/10 px-2.5 py-0.5 font-semibold text-amber-200" : ""}`}
+            title={loading ? undefined : `${scan.open ? "Market open" : "Market closed: showing the last session. Live again from 9:15 AM next trading day."} Last candle ${clock(scan.lastCandle!, true)} · prices from ${scan.source}`}
           >
-            <span aria-hidden className={`size-2 rounded-full ${scan?.open ? "bg-bull" : "bg-muted"}`} />
+            <span aria-hidden className={`size-2 rounded-full ${scan?.open ? "bg-bull" : loading ? "bg-muted" : "bg-amber-300 shadow-[0_0_8px_var(--color-amber-300)]"}`} />
             {loading
               ? `Loading ${rows.length} of ${scan?.total ?? "…"}`
               : `${scan.open ? "Live" : "Closed"} · ${clock(scan.lastCandle!, true)}`}
@@ -147,14 +163,16 @@ export default function Dashboard() {
         </span>
       </header>
       {problem && <p role="alert" className="border-b border-bear px-4 py-2 text-sm">{problem}</p>}
-      {scan && !scan.open && !loading && !problem && <ClosedNote last={scan.lastCandle} />}
+      {/* Market closed shows in the header's status ("Closed · time"), so only the Starter limits get a row here. */}
       {scan?.locked && (
-        <p className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-sm">
-          {scan.starter
-            ? `Starter: the top 3 on each side, plus ${scan.starter.picksLeft} of ${scan.starter.perDay} stocks of your choice left today (search to open one). Pro shows every stock.`
-            : "You are seeing the top 3 on each side. Premium shows every stock."}
-          <Link href="/checkout?plan=monthly" className="font-semibold text-accent underline underline-offset-4">{scan.starter ? "Upgrade to Pro" : "See premium"}</Link>
-        </p>
+            <p className="flex min-w-0 items-center gap-3 border-b border-line px-4 py-2 text-sm">
+              <span className="min-w-0 truncate" title={scan.starter ? "Search to open a stock of your choice. Pro shows every stock." : undefined}>
+                {scan.starter
+                  ? <><b className="font-semibold">Starter:</b> top 3 each side, plus {scan.starter.picksLeft} of {scan.starter.perDay} stocks of your choice left today.</>
+                  : "You are seeing the top 3 on each side. Premium shows every stock."}
+              </span>
+              <Link href="/checkout?plan=monthly" className="shrink-0 whitespace-nowrap font-semibold text-accent underline underline-offset-4">{scan.starter ? "Upgrade to Pro" : "See premium"}</Link>
+            </p>
       )}
 
       <Watchlist rows={rows} watch={watch} alerts={alerts} onPick={setPicked} />
@@ -167,6 +185,11 @@ export default function Dashboard() {
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-x-9 gap-y-4 px-3 py-1.5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.5fr)]">
         <div className="relative order-2 grid min-h-0 xl:order-1">
+          {lockedPeek && (
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-40 flex items-start pt-[3%] max-xl:hidden">
+              <LockedHoverCard side={lockedPeek.side} rank={lockedPeek.rank} symbol={lockedPeek.symbol} perDay={scan?.teaser?.proPerDay} />
+            </div>
+          )}
           {peeked && peekRank > 0 && (
             // Kept inside the chart panel: a card reaching below the window added a scrollbar, the board moved under
             // the pointer, the card changed, the scrollbar went, and the page shook.
@@ -175,22 +198,30 @@ export default function Dashboard() {
             </div>
           )}
           <Flow
-            rows={stocks} indices={indices} open={scan?.open}
-            first={{ bull: boards.bull.columns[0] ?? [], bear: boards.bear.columns[0] ?? [] }}
+            rows={stocks} indices={indices} open={scan?.open} ghosts={ghosts}
+            first={{ bull: onlyRows(boards.bull.columns[0] ?? []), bear: onlyRows(boards.bear.columns[0] ?? []) }}
             {...shared}
           />
         </div>
-        <div className="order-1 grid min-h-0 gap-2 xl:order-2 xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="relative order-1 grid min-h-0 gap-2 xl:order-2 xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+          {anyLocked && scan?.teaser && (
+            // Over the tile columns (left 1.2 of 2.2 parts from md up), halfway between the two sides.
+            <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center md:right-[45%]">
+              <AccessLocked perDay={scan.teaser.proPerDay} />
+            </div>
+          )}
           {SIDES.map((side) => {
             const { list, columns } = boards[side];
             const label = side === "bull" ? "bullish" : "bearish";
             return (
               <section key={side} aria-label={`${label} stocks`} className="grid min-h-0 gap-1.5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                 {columns.length > 0 && (
-                  <div className="order-2 grid min-h-0 auto-cols-fr grid-flow-col gap-1.5 md:order-1">
-                    {columns.map((column) => (
-                      <div key={column[0].symbol} className="flex min-h-0 flex-col gap-1 *:flex-1">
-                        {column.map((r) => <Tile key={r.symbol} row={r} rank={list.indexOf(r) + 1} onPeek={setPeek} {...shared} />)}
+                  <div className="relative order-2 grid min-h-0 auto-cols-fr grid-flow-col gap-1.5 md:order-1">
+                    {columns.map((column, ci) => (
+                      <div key={ci} className="flex min-h-0 flex-col gap-1 *:flex-1">
+                        {column.map((c) => typeof c === "number"
+                          ? <LockedTile key={`locked-${c}`} side={side} seed={list.length + c + 1} name={scan?.teaser?.names?.[side]?.[c]} onPeek={setPeek} />
+                          : <Tile key={c.symbol} row={c} rank={list.indexOf(c) + 1} onPeek={setPeek} {...shared} />)}
                       </div>
                     ))}
                   </div>
@@ -226,19 +257,6 @@ export default function Dashboard() {
 
 // When the market is closed nothing moves on the board, which new users can take for a broken page.
 // No day is named: NSE holidays are not known here.
-function ClosedNote({ last }: { last: number | null }) {
-  return (
-    <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-amber-300/25 bg-amber-300/[0.07] px-4 py-2 text-sm text-amber-100">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-amber-300" aria-hidden>
-        <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
-      </svg>
-      <b className="font-semibold text-amber-200">Market is closed.</b>
-      <span>
-        You are seeing the last session{last ? ` (${clock(last, true)})` : ""}. Live prices and zones update again from 9:15 AM on the next trading day.
-      </span>
-    </p>
-  );
-}
 
 function Side({ label, count, sector }: {
   label: "bullish" | "bearish";

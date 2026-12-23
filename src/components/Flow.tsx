@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Row } from "@/lib/feed";
-import { NON_FNO } from "@/lib/universe";
+import { INSTRUMENTS, NON_FNO } from "@/lib/universe";
 import { percent } from "@/lib/format";
 import { useWidth } from "./useWidth";
 
@@ -14,9 +14,33 @@ const BINS = 40;
 
 type Box = { x: number; right: number; top: number; bottom: number };
 
+// Starter: made-up paths that fill the chart where Pro draws every stock, shown blurred. They follow no real stock.
+type Ghost = { side: "bull" | "bear"; path: number[] };
+const noise = (k: number) => {
+  const v = Math.sin(k * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+};
+function ghostPaths(counts: { bull: number; bear: number }, length: number, limit: number): Ghost[] {
+  return (["bull", "bear"] as const).flatMap((side) =>
+    Array.from({ length: counts[side] }, (_, n) => {
+      const seed = n * 31 + (side === "bull" ? 7 : 101);
+      const end = (side === "bull" ? 1 : -1) * limit * (0.04 + 0.8 * noise(seed) ** 1.6);
+      let wander = 0;
+      const path = Array.from({ length }, (_, i) => {
+        if (!i) return 0;
+        wander = wander * 0.7 + (noise(seed + i * 3.1) - 0.5) * limit * 0.12;
+        return end * Math.min(1, (i / (length - 1)) * (1.2 + noise(seed + 5))) + wander;
+      });
+      return { side, path };
+    }),
+  );
+}
+
 // Every stock's path since the open. Each ranked stock's line runs on into its own box on the board.
-export default function Flow({ rows, indices, first, open, active, onHover, onPick }: {
+export default function Flow({ rows, indices, first, open, active, onHover, onPick, ghosts }: {
   rows: Row[];
+  // Starter: how many locked stocks to draw as blurred made-up lines on each side.
+  ghosts?: { bull: number; bear: number };
   open?: boolean;
   indices: Row[];
   first: { bull: Row[]; bear: Row[] };
@@ -50,7 +74,9 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
   const limit = Math.max(1, ...rows.filter((r) => r.sector !== NON_FNO).flatMap((r) => r.path.map(Math.abs)));
   const x = (i: number) => left + (Math.min(i, STEPS) / STEPS) * plot;
   const y = (v: number) => middle - Math.sign(v) * Math.min(1, Math.abs(v) / limit) ** 0.75 * (middle - 22);
-  const line = (r: Row) => r.path.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const steps = Math.max(2, ...rows.map((r) => r.path.length));
+  const fake = useMemo(() => (ghosts ? ghostPaths(ghosts, steps, limit) : []), [ghosts?.bull, ghosts?.bear, steps, limit]); // eslint-disable-line react-hooks/exhaustive-deps -- the counts, not the object
+  const line = (r: Pick<Row, "path">) => r.path.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const now = x(Math.max(1, ...rows.map((r) => r.path.length - 1)));
   const on = rows.find((r) => r.symbol === active);
   const levels = [1, 3, 6].filter((v) => v <= limit).flatMap((v) => [v, -v]);
@@ -59,7 +85,8 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
   const longest = Math.max(1, ...rows.map((r) => r.path.length));
   const edge = (side: "bull" | "bear") => {
     const pick = side === "bull" ? Math.max : Math.min;
-    const pts = Array.from({ length: longest }, (_, i) => pick(0, ...rows.filter((r) => r.side === side && i < r.path.length).map((r) => r.path[i])));
+    const bundle: Pick<Row, "side" | "path">[] = [...rows, ...fake];
+    const pts = Array.from({ length: longest }, (_, i) => pick(0, ...bundle.filter((r) => r.side === side && i < r.path.length).map((r) => r.path[i])));
     return `M${x(0)} ${middle}` + pts.map((v, i) => `L${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("") + `L${x(longest - 1)} ${middle}Z`;
   };
   const reach = (side: "bull" | "bear") => {
@@ -137,13 +164,14 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
         <svg width={width} height={height} className="absolute inset-0 overflow-visible font-mono text-[10px]" role="img" aria-label="Path of every stock from today's open">
           <defs>
             <filter id="fglow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+            <filter id="fblur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="4" /></filter>
             <linearGradient id="fbull" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--color-bull)" stopOpacity=".22" /><stop offset="1" stopColor="var(--color-bull)" stopOpacity=".02" /></linearGradient>
             <linearGradient id="fbear" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="var(--color-bear)" stopOpacity=".22" /><stop offset="1" stopColor="var(--color-bear)" stopOpacity=".02" /></linearGradient>
           </defs>
           {width > 0 && rows.length > 0 && (
             <>
-              <path d={edge("bull")} fill="url(#fbull)" />
-              <path d={edge("bear")} fill="url(#fbear)" />
+              <path d={edge("bull")} fill="url(#fbull)" filter={fake.length ? "url(#fblur)" : undefined} />
+              <path d={edge("bear")} fill="url(#fbear)" filter={fake.length ? "url(#fblur)" : undefined} />
             </>
           )}
           {levels.map((v) => (
@@ -153,6 +181,13 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
             </g>
           ))}
           {HOURS.map(([label, i]) => <text key={label} x={x(i)} y={height - 3} textAnchor="middle" className="fill-muted">{label}</text>)}
+          {fake.length > 0 && (
+            <g filter="url(#fblur)" aria-hidden>
+              {fake.map((g, i) => (
+                <path key={i} d={line(g)} fill="none" strokeWidth={1.6} opacity={on ? 0.1 : 0.5} className={g.side === "bull" ? "stroke-bull" : "stroke-bear"} />
+              ))}
+            </g>
+          )}
           <g filter="url(#fglow)">
             {rows.map((r) => (
               <path
@@ -224,9 +259,9 @@ export default function Flow({ rows, indices, first, open, active, onHover, onPi
             </>
           )}
         </svg>
-        {roomy && <div className="absolute inset-y-0 left-0 w-[112px]"><Sectors rows={rows} /></div>}
+        {roomy && <div className="absolute inset-y-0 left-0 w-[112px]"><Sectors rows={rows} locked={!!ghosts} /></div>}
       </div>
-      {!roomy && width > 0 && <div className="mt-4"><Sectors rows={rows} /></div>}
+      {!roomy && width > 0 && <div className="mt-4"><Sectors rows={rows} locked={!!ghosts} /></div>}
     </div>
   );
 }
@@ -247,9 +282,37 @@ function group(rows: Row[]) {
     .sort((a, b) => b.average - a.average);
 }
 
+type SectorLine = { name: string; average: number; stocks: Pick<Row, "symbol" | "fromOpen">[] };
+
+// Starter: the sectors of the stocks it can open are shown as they are; every other sector is listed with a
+// made-up move, blurred, so the list is as long as on Pro.
+const SECTOR_NAMES = [...new Set(INSTRUMENTS.filter((i) => !i.index && i.sector !== NON_FNO).map((i) => i.sector))];
+const withLocked = (open: SectorLine[]) =>
+  [
+    ...open.map((s) => ({ s, locked: false })),
+    ...SECTOR_NAMES.filter((name) => !open.some((s) => s.name === name)).map((name, i) => ({
+      s: {
+        name,
+        average: (noise(i * 13 + 3) - 0.5) * 8,
+        stocks: Array.from({ length: 3 + Math.floor(noise(i * 7 + 1) * 6) }, (_, k) => ({ symbol: `${name}-${k}`, fromOpen: noise(i * 17 + k) - 0.45 })),
+      },
+      locked: true,
+    })),
+  ].sort((a, b) => b.s.average - a.s.average);
+
 // One segment per stock: how many in the sector are up and how many are down. A rail on the left
 // runs green to red down the ranking.
-function Sectors({ rows }: { rows: Row[] }) {
+function Sectors({ rows, locked }: { rows: Row[]; locked?: boolean }) {
+  if (locked) {
+    return (
+      <ul
+        className="relative flex h-full flex-col justify-around gap-px py-2 pl-3 pr-1 font-mono text-[9px] leading-[1.1] before:absolute before:inset-y-2 before:left-1 before:w-[2px] before:rounded-full before:bg-linear-to-b before:from-bull before:via-white/20 before:to-bear"
+        aria-label="Sectors by average move (others locked on Starter)"
+      >
+        {withLocked(sectorsOf(rows)).map(({ s, locked }) => <SectorItem key={s.name} s={s} locked={locked} />)}
+      </ul>
+    );
+  }
   const extra = extraOf(rows);
   return (
     <ul
@@ -263,9 +326,9 @@ function Sectors({ rows }: { rows: Row[] }) {
 }
 
 // The Non-F&O stocks come last, under a dashed line, so the sector ranking above is unchanged.
-function SectorItem({ s, extra }: { s: ReturnType<typeof group>[number]; extra?: boolean }) {
+function SectorItem({ s, extra, locked }: { s: SectorLine; extra?: boolean; locked?: boolean }) {
   return (
-    <li className={`relative ${extra ? "mt-1 border-t border-dashed border-white/15 pt-1.5" : ""}`}>
+    <li aria-hidden={locked || undefined} className={`relative ${extra ? "mt-1 border-t border-dashed border-white/15 pt-1.5" : ""} ${locked ? "select-none blur-[2.5px]" : ""}`}>
       <span className={`absolute -left-2 ${extra ? "top-[9px]" : "top-[3px]"} h-px w-1.5 ${s.average < 0 ? "bg-bear" : "bg-bull"}`} aria-hidden />
       <span className="flex justify-between gap-1 whitespace-nowrap">
         <span className="truncate uppercase tracking-wide text-ink/80">{s.name}</span>

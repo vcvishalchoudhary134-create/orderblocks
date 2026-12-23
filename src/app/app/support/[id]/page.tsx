@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <>
       <AppBar user={user} />
       <div className="pb-20 md:pb-0 md:pl-[64px]">
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-72">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2.5 min-h-12 pr-16 sm:pr-72">
           <Link href="/app/support" className="text-sm text-muted hover:text-ink">← Support</Link>
           <h1 className="font-display text-lg font-bold">Ticket <span className="font-mono text-amber-300">#OB-{ticket.id}</span></h1>
           <span className={`rounded-full px-2 py-0.5 text-xs ${ticket.status === "open" ? "bg-amber-300/15 text-amber-300" : "bg-bull/15 text-bull"}`}>{ticket.status === "open" ? "Open" : "Solved"}</span>

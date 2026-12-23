@@ -8,7 +8,7 @@ export default function Loading() {
     <>
     <MenuPlaceholder />
     <main className="pb-20 md:pb-0 md:pl-[64px]" aria-busy="true">
-      <header className="flex items-center gap-4 border-b border-white/10 px-5 py-4 lg:px-8">
+      <header className="flex items-center gap-4 border-b border-white/10 px-5 py-2 min-h-12 lg:px-8">
         <div className="skeleton h-7 w-56" />
         <div className="skeleton h-4 w-36 max-sm:hidden" />
         <div className="skeleton ml-auto h-7 w-28 rounded-full" />

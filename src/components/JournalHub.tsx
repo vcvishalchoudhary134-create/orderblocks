@@ -44,7 +44,7 @@ export default function JournalHub({ userId, start }: { userId: number; start?: 
   };
   return (
     <div className="flex h-dvh flex-col pb-16 md:pb-0 md:pl-[64px]">
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-72">
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/10 px-4 py-2.5 min-h-12 pr-16 sm:pr-72">
         <h1 className="font-display text-lg font-bold">Journal</h1>
         <div role="tablist" aria-label="Journal pages" className="flex overflow-x-auto rounded-lg border border-white/10 bg-white/[0.03] p-0.5 text-sm">
           {TABS.map(([id, label]) => (

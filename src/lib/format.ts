@@ -23,6 +23,9 @@ export const distance = (at: number, z: Zone) =>
 
 export const AT_ZONE = 0.15;
 
+// Stocks on each side of the dashboard board: the top 3 as charts, the rest as tiles.
+export const BOARD_SIZE = 20;
+
 // Relative volume, e.g. "2.4×". At HIGH_RVOL and above it is shown highlighted.
 export const HIGH_RVOL = 2;
 export const rvolLabel = (n: number | null) => (n === null ? "–" : `${n >= 10 ? Math.round(n) : n.toFixed(1)}×`);

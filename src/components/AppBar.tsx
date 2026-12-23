@@ -125,15 +125,16 @@ function UserMenu({ user, support }: { user: User; support: SupportSummary | nul
       removeEventListener("keydown", key);
     };
   }, [open]);
+  // Every app page header is at least 48px tall (min-h-12); this 32px row sits in its middle (8px from the top).
   return (
     <div className="fixed right-3 top-2 z-40 flex items-start gap-2">
     <Bell support={support} />
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Account menu for ${user.name}`}
-        className="flex cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-panel/70 py-1 pl-1 pr-3 text-sm backdrop-blur-xl transition hover:border-white/25"
+        className="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-panel/70 pl-1 pr-3 text-sm backdrop-blur-xl transition hover:border-white/25"
       >
-        <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-xs font-bold text-page">{user.name[0].toUpperCase()}</span>
+        <span aria-hidden className="grid size-6 place-items-center rounded-full bg-accent text-xs font-bold text-page">{user.name[0].toUpperCase()}</span>
         <span className="hidden max-w-32 truncate sm:block">{user.name}</span>
         <span aria-hidden className="text-[10px] text-muted">▾</span>
       </button>
@@ -227,7 +228,7 @@ function Bell({ support }: { support: SupportSummary | null }) {
         }}
         aria-expanded={open} aria-haspopup="menu"
         aria-label={unread ? `${unread} new repl${unread === 1 ? "y" : "ies"} from our team` : "Notifications"}
-        className={`relative grid size-9 cursor-pointer place-items-center rounded-full border bg-panel/70 backdrop-blur-xl transition hover:border-white/25 ${unread ? "border-bear/40 text-ink" : "border-white/10 text-muted"}`}
+        className={`relative grid size-8 cursor-pointer place-items-center rounded-full border bg-panel/70 backdrop-blur-xl transition hover:border-white/25 ${unread ? "border-bear/40 text-ink" : "border-white/10 text-muted"}`}
       >
         <span className={`grid place-items-center [&_svg]:size-[18px] ${unread ? "motion-safe:animate-bell" : ""}`}><Icon name="Bell" /></span>
         {!!unread && (

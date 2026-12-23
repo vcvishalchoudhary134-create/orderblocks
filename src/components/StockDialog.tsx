@@ -144,11 +144,20 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
         </>
       ) : (
         locked ? (
-          <div className="grid h-[500px] place-items-center p-6 text-center">
-            <div className="max-w-sm space-y-4">
-              <p className="text-3xl" aria-hidden>🔒</p>
-              <p className="text-sm text-ink/90">{locked}</p>
-              <Link href="/checkout?plan=monthly" className="btn inline-block px-5 py-2 text-sm">Unlock every stock with Pro →</Link>
+          <div className="relative">
+            <LockedChart />
+            <div className="absolute inset-0 grid place-items-center p-6 text-center">
+              <div className="max-w-sm space-y-4 rounded-2xl border border-white/15 bg-[#0f1115]/95 p-6 shadow-2xl">
+                <span className="mx-auto grid size-10 place-items-center rounded-xl bg-violet-500/80 text-white" aria-hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <p className="font-display font-bold">Access locked</p>
+                <p className="text-sm text-ink/90">{locked}</p>
+                <Link href="/checkout?plan=monthly" className="btn inline-block px-5 py-2 text-sm">Unlock every stock with Pro →</Link>
+              </div>
             </div>
           </div>
         ) : (
@@ -194,4 +203,38 @@ function merge(d: Detail, k: Candle, tf: number): Detail {
     candles[candles.length - 1] = tf === 5 ? { ...k } : { ...last, h: Math.max(last.h, k.h), l: Math.min(last.l, k.l), c: k.c };
   const open = d.analysis.price / (1 + d.analysis.fromOpen / 100);
   return { ...d, candles, analysis: { ...d.analysis, price: k.c, fromOpen: ((k.c - open) / open) * 100 } };
+}
+
+// Starter, past today's picks: the chart and the figures below it, made up and blurred. The server sent nothing
+// about this stock, so there is nothing real behind the blur.
+const LOCKED_FACTS = ["Supply zone", "Demand zone", "Liquidity above", "Liquidity below", "Zone record", "Last sweep"];
+function LockedChart() {
+  const candles = Array.from({ length: 70 }, (_, i) => {
+    const mid = 50 + Math.sin(i / 7) * 18 + Math.sin(i / 2.3) * 6 - i * 0.25;
+    const body = 2 + Math.abs(Math.sin(i * 1.7)) * 6;
+    const up = Math.sin(i * 2.1) > -0.2;
+    return { x: i * 1.4 + 1, top: mid - body / 2, body, wick: body + 4 + Math.abs(Math.sin(i)) * 6, up };
+  });
+  return (
+    <div aria-hidden className="pointer-events-none select-none">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-[420px] w-full bg-black/40 blur-[5px]">
+        <rect x={0} y={60} width={100} height={8} className="fill-bull/15" />
+        <rect x={0} y={22} width={100} height={6} className="fill-bear/15" />
+        {candles.map((k) => (
+          <g key={k.x} className={k.up ? "fill-bull stroke-bull" : "fill-bear stroke-bear"}>
+            <line x1={k.x} x2={k.x} y1={k.top + k.body / 2 - k.wick / 2} y2={k.top + k.body / 2 + k.wick / 2} vectorEffect="non-scaling-stroke" />
+            <rect x={k.x - 0.45} width={0.9} y={k.top} height={k.body} stroke="none" />
+          </g>
+        ))}
+      </svg>
+      <dl className="grid grid-cols-2 gap-2 border-t border-white/10 p-3 text-sm md:grid-cols-3 lg:grid-cols-6">
+        {LOCKED_FACTS.map((name) => (
+          <div key={name} className="rounded-[4px] border border-white/[0.06] bg-white/[0.03] px-3 py-2">
+            <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">{name}</dt>
+            <dd className="mt-0.5 font-mono text-[13px] text-ink blur-[4px]">00.00 – 00.00</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
 }

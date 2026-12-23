@@ -64,7 +64,7 @@ export default function Home({ name, premium, guides }: { name: string; premium:
 
   return (
     <main className="pb-20 md:pb-0 md:pl-[64px]">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-page/50 px-5 py-4 backdrop-blur-xl pr-16 sm:pr-72 lg:pl-8">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-page/50 px-5 py-2 min-h-12 backdrop-blur-xl pr-16 sm:pr-72 lg:pl-8">
         <h1 className="text-2xl font-bold tracking-tight">{greeting()}, {name.split(" ")[0]}</h1>
         <span className="text-sm text-muted">{date}</span>
         <span className="ml-auto flex items-center gap-3">

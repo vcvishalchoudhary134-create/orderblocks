@@ -3,9 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { Row } from "@/lib/feed";
 import { percent, price } from "@/lib/format";
+import { INSTRUMENTS, NON_FNO } from "@/lib/universe";
+
+const FNO = INSTRUMENTS.filter((i) => !i.index && i.sector !== NON_FNO);
 
 // A search box that opens a command palette (Ctrl K or /): type, move with the arrows, Enter opens the stock.
-export default function SearchStocks({ rows, onPick }: { rows: Row[]; onPick: (symbol: string) => void }) {
+// Starter (`locked`): every other F&O stock is listed too, with its name and sector, but its figures blurred and
+// made up; opening one uses a daily pick or shows the Pro lock. `locked` is the order to list them in with no query.
+export default function SearchStocks({ rows, onPick, locked }: { rows: Row[]; onPick: (symbol: string) => void; locked?: string[] }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
@@ -43,11 +48,20 @@ export default function SearchStocks({ rows, onPick }: { rows: Row[]; onPick: (s
       abort.abort();
     };
   }, [q]);
-  const others = q.length >= 2 && more.q === q ? more.list.filter((o) => !rows.some((r) => r.symbol === o.symbol)).slice(0, 5) : [];
+  const others = q.length >= 2 && more.q === q ? more.list.filter((o) => !rows.some((r) => r.symbol === o.symbol) && !(locked && FNO.some((i) => i.symbol === o.symbol))).slice(0, 5) : [];
   const found = (q
     ? rows.filter((r) => r.symbol.includes(q) || r.sector.toUpperCase().includes(q)).sort((a, b) => Number(!a.symbol.startsWith(q)) - Number(!b.symbol.startsWith(q)))
     : [...rows].sort((a, b) => Math.abs(b.fromOpen) - Math.abs(a.fromOpen))
   ).slice(0, 8);
+  const seen = new Set(rows.map((r) => r.symbol));
+  const hidden = !locked
+    ? []
+    : (q
+        ? FNO.filter((i) => i.symbol.includes(q) || i.sector.toUpperCase().includes(q)).sort((a, b) => Number(!a.symbol.startsWith(q)) - Number(!b.symbol.startsWith(q)))
+        : locked.flatMap((s) => FNO.filter((i) => i.symbol === s))
+      ).filter((i) => !seen.has(i.symbol)).slice(0, Math.max(0, 12 - found.length));
+  // Keyboard order: scanner matches, then locked ones, then other NSE stocks.
+  const order = [...found.map((r) => r.symbol), ...hidden.map((i) => i.symbol), ...others.map((o) => o.symbol)];
   const close = () => {
     setOpen(false);
     setQuery("");
@@ -87,21 +101,21 @@ export default function SearchStocks({ rows, onPick }: { rows: Row[]; onPick: (s
                   if (e.key === "Escape") close();
                   if (e.key === "ArrowDown") {
                     e.preventDefault();
-                    setAt((i) => Math.min(found.length + others.length - 1, i + 1));
+                    setAt((i) => Math.min(order.length - 1, i + 1));
                   }
                   if (e.key === "ArrowUp") {
                     e.preventDefault();
                     setAt((i) => Math.max(0, i - 1));
                   }
                   if (e.key === "Enter") {
-                    const symbol = found[at]?.symbol ?? others[at - found.length]?.symbol;
+                    const symbol = order[at];
                     if (symbol) pick(symbol);
                   }
                 }}
               />
               <kbd className="rounded border border-white/15 px-1.5 font-mono text-[10px] text-muted">Esc</kbd>
             </label>
-            <p className="px-4 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">{q ? `${found.length ? "In the scanner" : others.length ? "Not in the scanner" : "No match"}` : "Biggest movers"}</p>
+            <p className="px-4 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">{q ? `${found.length || hidden.length ? "In the scanner" : others.length ? "Not in the scanner" : "No match"}` : "Biggest movers"}</p>
             <ul className="max-h-[50vh] overflow-y-auto px-2 pb-2">
               {found.map((r, i) => {
                 const tone = r.side === "bull" ? "text-bull" : r.side === "bear" ? "text-bear" : "text-muted";
@@ -125,11 +139,34 @@ export default function SearchStocks({ rows, onPick }: { rows: Row[]; onPick: (s
                   </li>
                 );
               })}
-              {others.length > 0 && found.length > 0 && (
+              {hidden.map((s, n) => {
+                const i = found.length + n;
+                return (
+                  <li key={s.symbol}>
+                    <button
+                      onClick={() => pick(s.symbol)} onPointerMove={() => setAt(i)}
+                      className={`flex w-full cursor-pointer items-center gap-3 rounded-[4px] px-2.5 py-2 text-left ${i === at ? "bg-white/[0.07] ring-1 ring-white/10" : ""}`}
+                    >
+                      <span aria-hidden className="w-11 select-none rounded-[3px] bg-white/10 py-px text-center font-mono text-[9px] font-black tracking-wider text-muted blur-[3px]">BULL</span>
+                      <span className="min-w-0 flex-1">
+                        <b className="font-display">{s.symbol}</b>
+                        <span className="ml-2 text-xs text-muted">{s.sector}</span>
+                      </span>
+                      <span aria-hidden className="select-none font-mono text-sm blur-[4px]">0,000.00</span>
+                      <span aria-hidden className="w-16 select-none text-right font-mono text-sm text-muted blur-[4px]">+0.00%</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-3.5 text-violet-300" aria-label="Pro">
+                        <rect x="4" y="11" width="16" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                      </svg>
+                    </button>
+                  </li>
+                );
+              })}
+              {others.length > 0 && found.length + hidden.length > 0 && (
                 <li className="px-2.5 pb-1 pt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Other NSE stocks · chart only</li>
               )}
               {others.map((o, n) => {
-                const i = found.length + n;
+                const i = found.length + hidden.length + n;
                 return (
                   <li key={o.symbol}>
                     <button

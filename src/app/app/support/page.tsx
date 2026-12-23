@@ -17,7 +17,7 @@ export default async function Page() {
     <>
       <AppBar user={user} />
       <div className="pb-20 md:pb-0 md:pl-[64px]">
-        <header className="flex items-baseline gap-4 border-b border-white/10 px-4 py-2.5 pr-16 sm:pr-72">
+        <header className="flex items-baseline gap-4 border-b border-white/10 px-4 py-2.5 min-h-12 pr-16 sm:pr-72">
           <h1 className="font-display text-lg font-bold">Support</h1>
           <span className="text-sm text-muted">Your tickets and our replies.</span>
         </header>

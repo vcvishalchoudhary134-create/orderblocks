@@ -11,7 +11,7 @@ export default function AppLoading() {
     <>
       <MenuPlaceholder />
       <main className="pb-20 md:pb-0 md:pl-[64px]" aria-busy="true">
-        <header className="flex items-center gap-4 border-b border-white/10 px-4 py-3">
+        <header className="flex items-center gap-4 border-b border-white/10 px-4 py-2.5 min-h-12">
           <div className="skeleton h-6 w-40" />
           <div className="skeleton ml-auto h-7 w-28 rounded-full" />
         </header>

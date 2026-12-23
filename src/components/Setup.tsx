@@ -54,25 +54,31 @@ export function Tile(p: SetupProps) {
   const size = (r.high - r.low) / bins;
   const inZone = (i: number) => !!zone && r.low + i * size < zone.top && r.low + (i + 1) * size > zone.bottom;
   const at = bins - ((r.price - r.low) / (r.high - r.low || 1)) * bins;
+  const tag = r.sweep || (zone && distance(r.price, zone) <= AT_ZONE) ? (zone && distance(r.price, zone) <= AT_ZONE ? "At zone" : "Sweep") : null;
+  // Size containment: the labels follow the tile's own size. Two rows in the normal flow, so they cannot overlap.
+  // Nothing is left out: when the tile is too short for two rows (100% zoom on a laptop) they run on as one line,
+  // and when it is narrow the text gets smaller.
   return (
-    <button className={`${frame(p)} min-h-12`} {...events(p)}>
+    <button className={`${frame(p)} min-h-12 [container-type:size]`} {...events(p)}>
       <svg viewBox={`0 0 100 ${bins}`} preserveAspectRatio="none" className={`absolute inset-0 h-full w-full ${bull ? "fill-bull" : "fill-bear"}`} aria-hidden>
         {r.profile.map((v, i) => (
           <rect key={i} x={100 - v * 70} y={bins - 1 - i} width={v * 70} height={0.5} opacity={inZone(i) ? 0.95 : 0.3} />
         ))}
         <line x1={72} x2={100} y1={at} y2={at} className="stroke-ink" strokeDasharray="3 2" vectorEffect="non-scaling-stroke" />
       </svg>
-      <span className="absolute inset-x-1.5 top-0.5 flex gap-x-1 overflow-hidden whitespace-nowrap pr-5 text-[11px] leading-tight [text-shadow:0_0_3px_var(--page),0_0_6px_var(--page)]">
-        <span className={name}>{r.symbol}</span>
-        <span className={`font-mono text-[9.5px] leading-[15px] ${tint(r)}`}>{percent(r.fromOpen)}</span>
-      </span>
-      <span className="absolute right-1 top-0.5 rounded-sm bg-page/80 px-1 font-mono text-[10px]">{rank}</span>
-      {(r.sweep || (zone && distance(r.price, zone) <= AT_ZONE)) && (
-        <span className={`absolute bottom-0.5 left-1.5 rounded-[2px] px-1 font-mono text-[8px] font-bold uppercase leading-3 tracking-wider ${bull ? "bg-bull/20 text-bull" : "bg-bear/20 text-bear"}`}>
-          {zone && distance(r.price, zone) <= AT_ZONE ? "At zone" : "Sweep"}
+      <span className="relative flex h-full flex-col justify-between gap-px px-1.5 py-0.5 text-[10px] leading-tight [text-shadow:0_0_3px_var(--page),0_0_6px_var(--page)] [@container(max-height:31px)]:flex-row [@container(max-height:31px)]:items-center [@container(max-height:31px)]:gap-1 [@container(max-width:118px)]:px-1 [@container(max-width:118px)]:text-[9px]">
+        <span className="flex min-w-0 items-baseline gap-x-1 whitespace-nowrap [@container(max-height:31px)]:flex-1">
+          <span className={`${name} min-w-0 truncate`}>{r.symbol}</span>
+          <span className={`shrink-0 font-mono text-[8.5px] ${tint(r)} [@container(max-width:118px)]:text-[7.5px]`}>{percent(r.fromOpen)}</span>
+          <span className="ml-auto shrink-0 rounded-sm bg-page/80 px-1 font-mono text-[9px] [@container(max-width:118px)]:px-0.5 [@container(max-width:118px)]:text-[8px]">{rank}</span>
         </span>
-      )}
-      <Rvol r={r} className="absolute bottom-0.5 right-1 rounded-sm bg-page/80 px-1 text-[9px] leading-3" />
+        <span className="flex shrink-0 items-end justify-between gap-1 whitespace-nowrap [@container(max-height:31px)]:items-center">
+          {tag ? (
+            <span className={`truncate rounded-[2px] px-1 font-mono text-[7px] font-bold uppercase leading-3 tracking-wider [@container(max-width:118px)]:px-0.5 [@container(max-width:118px)]:text-[6.5px] [@container(max-width:118px)]:tracking-normal ${bull ? "bg-bull/20 text-bull" : "bg-bear/20 text-bear"}`}>{tag}</span>
+          ) : <span />}
+          <Rvol r={r} className="shrink-0 rounded-sm bg-page/80 px-1 text-[8px] leading-3 [@container(max-width:118px)]:px-0.5 [@container(max-width:118px)]:text-[7.5px]" />
+        </span>
+      </span>
     </button>
   );
 }
@@ -97,21 +103,23 @@ export function TopCard(p: SetupProps & { detail?: Detail }) {
     ["RVOL", rvolLabel(r.rvol), r.rvol !== null && r.rvol >= HIGH_RVOL ? "font-bold text-accent" : undefined],
   ];
   return (
-    <button className={`${frame(p)} flex min-h-36 flex-col px-2 py-1.5`} {...events(p)}>
+    // @container: when the card is narrow every figure stays, in smaller text, instead of being cut off.
+    <button className={`${frame(p)} @container flex min-h-36 flex-col px-2 py-1.5`} {...events(p)}>
       <span className="flex w-full items-center gap-2 leading-tight">
-        <span className={`shrink-0 whitespace-nowrap rounded-[3px] px-2 font-mono text-[11px] font-black tracking-wider text-page ${bull ? "bg-bull shadow-[0_0_14px_var(--bull)]" : "bg-bear shadow-[0_0_14px_var(--bear)]"}`}>
+        <span className={`shrink-0 whitespace-nowrap rounded-[3px] px-1.5 font-mono text-[10px] font-black tracking-wider text-page ${bull ? "bg-bull shadow-[0_0_14px_var(--bull)]" : "bg-bear shadow-[0_0_14px_var(--bear)]"}`}>
           {bull ? "BULL" : "BEAR"} {rank}
         </span>
-        <span className={`${name} truncate text-base leading-tight`}>{r.symbol}</span>
-        <span className={`font-mono text-xs ${tint(r)}`}>{percent(r.fromOpen)}</span>
-        <span className="ml-auto whitespace-nowrap font-mono text-[10px]">
-          {zone && <span className={`mr-2 ${distance(r.price, zone) <= AT_ZONE ? "text-accent" : "text-muted"}`}>{distanceLabel(distance(r.price, zone))}</span>}
+        <span className={`${name} min-w-0 truncate text-sm leading-tight`}>{r.symbol}</span>
+        <span className={`shrink-0 font-mono text-[11px] ${tint(r)}`}>{percent(r.fromOpen)}</span>
+        <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-[9px] @max-[360px]:text-[8px]">
+          {zone && <span className={`mr-2 @max-[360px]:mr-1 ${distance(r.price, zone) <= AT_ZONE ? "text-accent" : "text-muted"}`}>{distanceLabel(distance(r.price, zone))}</span>}
           <span className="text-muted">STR</span> <b>{r.score}</b>
         </span>
       </span>
       <span className="relative my-1 block min-h-0 w-full flex-1">{detail && <Candles detail={detail} />}</span>
-      <span className="grid w-full grid-cols-[auto_1fr_auto_auto_auto] gap-x-3 whitespace-nowrap text-[10px] leading-tight">
-        {facts.map(([label]) => <span key={label} className="font-mono text-[9px] uppercase tracking-wider text-muted">{label}</span>)}
+      {/* Narrow: tighter gaps and smaller text, all five figures kept. The zone column gives way first (minmax). */}
+      <span className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] gap-x-3 whitespace-nowrap text-[9px] leading-tight @max-[360px]:gap-x-1.5 @max-[360px]:text-[8px]">
+        {facts.map(([label]) => <span key={label} className="font-mono text-[8px] uppercase tracking-wider text-muted @max-[360px]:text-[7px] @max-[360px]:tracking-normal">{label}</span>)}
         {facts.map(([label, value, tone]) => <span key={label} className={`truncate font-mono ${tone ?? "text-ink"}`}>{value}</span>)}
       </span>
       {at !== null && (
@@ -165,5 +173,64 @@ function Candles({ detail: { candles, analysis: a } }: { detail: Detail }) {
         </span>
       ))}
     </>
+  );
+}
+
+const LockIcon = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);
+
+// Made-up bar heights for a locked tile, the same every render for the same place.
+const fakeProfile = (seed: number) =>
+  Array.from({ length: 12 }, (_, i) => 0.25 + 0.7 * Math.abs(Math.sin(seed * 12.9898 + i * 78.233)));
+
+// Starter: a place on the board that Pro fills. Drawn from made-up bars, blurred, behind a lock;
+// the real stock is never sent to the browser.
+export function LockedTile({ side, seed, name: symbol, onPeek }: { side: "bull" | "bear"; seed: number; name?: string; onPeek?: (key: string | null) => void }) {
+  const bull = side === "bull";
+  const bars = fakeProfile(seed);
+  return (
+    <a
+      href="/checkout?plan=monthly"
+      aria-label="Locked stock: upgrade to Pro to see it"
+      onPointerEnter={() => onPeek?.(`locked:${side}:${seed}:${symbol ?? ""}`)}
+      onPointerLeave={() => onPeek?.(null)}
+      className={`relative block min-h-12 w-full overflow-hidden rounded-[3px] border bg-black/55 ${bull ? "border-bull/20 bg-linear-to-br from-bull/[0.10] to-black/40" : "border-bear/20 bg-linear-to-br from-bear/[0.10] to-black/40"}`}
+    >
+      <span aria-hidden className="absolute inset-0 blur-[3px]">
+        <svg viewBox={`0 0 100 ${bars.length}`} preserveAspectRatio="none" className={`absolute inset-0 h-full w-full ${bull ? "fill-bull" : "fill-bear"}`}>
+          {bars.map((v, i) => <rect key={i} x={100 - v * 70} y={i} width={v * 70} height={0.5} opacity={0.35} />)}
+        </svg>
+        {!symbol && <span className="absolute left-1.5 top-1 h-2 w-10 rounded-sm bg-ink/40" />}
+        <span className={`absolute left-13 top-1 h-2 w-6 rounded-sm ${bull ? "bg-bull/50" : "bg-bear/50"}`} />
+      </span>
+      {/* The name is shown; everything about it stays blurred and made up. */}
+      {symbol && (
+        <span className={`absolute left-1.5 top-0.5 text-[11px] leading-tight [text-shadow:0_0_3px_var(--page),0_0_6px_var(--page)] ${name}`}>{symbol}</span>
+      )}
+      <LockIcon className="absolute right-1 top-1 size-3 text-muted" />
+    </a>
+  );
+}
+
+// Starter: sits over the locked places on a side of the board.
+export function AccessLocked({ perDay }: { perDay: number }) {
+  return (
+    <a
+      href="/checkout?plan=monthly"
+      className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/15 bg-[#14141c]/95 py-2 pl-2 pr-3 shadow-[0_10px_40px_-10px_black] backdrop-blur transition-colors hover:border-white/30"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-violet-500/80 text-white">
+        <LockIcon className="size-4" />
+      </span>
+      <span className="leading-tight">
+        <span className="block font-display text-sm font-bold">Access locked</span>
+        <span className="block text-xs text-muted">Unlock every stock for ₹{perDay} a day</span>
+      </span>
+      <span aria-hidden className="ml-2 text-muted">→</span>
+    </a>
   );
 }
