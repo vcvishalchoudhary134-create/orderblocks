@@ -31,6 +31,23 @@ const rankBy = (next: Rank) => {
   dispatchEvent(new Event(RANK_KEY));
 };
 
+// Market hours as the server counts them (src/lib/feed.ts marketOpen): weekdays 09:15 to 15:35 IST.
+const OPEN_MIN = 555;
+const CLOSE_MIN = 935;
+// How long a closed scanner waits before asking again: 10 min in the hour after the close, else until the next open.
+function closedWait(now: number) {
+  const ist = new Date(now + 19800_000);
+  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const weekday = ist.getUTCDay() % 6 !== 0;
+  if (weekday && minutes >= CLOSE_MIN && minutes < CLOSE_MIN + 60) return 10 * 60_000;
+  // The next weekday 09:15 IST, plus a few seconds for the server to start its refresh.
+  const open = new Date(ist);
+  open.setUTCHours(0, OPEN_MIN, 5, 0);
+  if (!(weekday && minutes < OPEN_MIN)) open.setUTCDate(open.getUTCDate() + 1);
+  while (open.getUTCDay() % 6 === 0) open.setUTCDate(open.getUTCDate() + 1);
+  return Math.max(60_000, open.getTime() - ist.getTime());
+}
+
 export default function Dashboard() {
   const router = useRouter();
   const [scan, setScan] = useState<Scan | null>(null);
@@ -45,8 +62,9 @@ export default function Dashboard() {
   const rank = useSyncExternalStore(onRankChange, readRank, () => "score" as Rank);
 
   useEffect(() => {
-    // Every 20 s while the market is open, every 5 min while it is closed (the data only changes on the server's
-    // own refresh then), and not at all while the tab is hidden: it catches up as soon as the tab is shown again.
+    // Every 20 s while the market is open. Once it closes, the last session stays on screen without asking the
+    // server again: a check every 10 min for the hour after the close (so the final candle arrives), then one at
+    // the next open. Never while the tab is hidden; it catches up as soon as the tab is shown again.
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     const poll = async () => {
@@ -63,7 +81,7 @@ export default function Dashboard() {
         setWatch(next.watch);
         check(next.rows, next.watch);
         setOffline(false);
-        if (!next.open) wait = 5 * 60_000;
+        if (!next.open) wait = closedWait(Date.now());
         if (next.loading || !next.rows.length) wait = 2_000;
       } catch {
         if (!stopped) setOffline(true);
