@@ -31,7 +31,7 @@ export async function payWithRazorpay(planId: string, { say, idle, paid }: { say
   if (!(await loadCheckout()) || !window.Razorpay) return stop("Razorpay did not load. Check your connection and try again.");
   const rzp = new window.Razorpay({
     key: order.key, order_id: order.order, amount: order.amount, currency: "INR",
-    name: "OrderBlocks", description: order.plan, prefill: { name: order.name, email: order.email }, theme: { color: "#c8f135" },
+    name: "OrderBlocks", description: order.description, prefill: { name: order.name, email: order.email }, theme: { color: "#c8f135" },
     handler: async (r: RzpResponse) => {
       say({ ok: true, text: "Confirming your payment…" });
       const message = await confirmRazorpay(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature)

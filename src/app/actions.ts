@@ -9,10 +9,11 @@ import { get, run, transaction } from "@/lib/db";
 import { checkPassword } from "@/lib/password";
 import { cleanAnswers, completeOnboarding, PLAN_STEP, saveOnboarding } from "@/lib/onboarding";
 import { activateOrder, endStarter, extend } from "@/lib/payments";
-import { amountDue, starterCredit } from "@/lib/starter";
+import { amountDue, STARTER, starterCredit } from "@/lib/starter";
 import { createOrder, paymentMode, razorpayKeyId, razorpayReady } from "@/lib/razorpay";
 import { adminClient, authClient } from "@/lib/supabase";
-import { allPlans, getSettings } from "@/lib/settings";
+import { allPlans, getSettings, rupees, type Plan } from "@/lib/settings";
+import { SITE } from "@/content/site";
 import { eventsReady, track } from "@/lib/events";
 
 export type Message = { ok: boolean; text: string } | null;
@@ -158,6 +159,35 @@ export async function submitPayment(_: Message, form: FormData): Promise<Message
   return { ok: true, text: "Received. Your plan starts once we have checked the payment." };
 }
 
+// What Razorpay is told about a payment. The description shows in Checkout, on the receipt and in the dashboard;
+// the notes are stored on the order (Razorpay: at most 15 notes of 256 characters each).
+function paymentDetails(plan: Plan, due: number, user: { id: number; name: string; email: string }) {
+  const credit = plan.amount - due;
+  const tier = plan.id === "trial" ? "Starter" : plan.tier === "plus" ? "Pro + Telegram" : "Pro";
+  const what = plan.id === "trial"
+    ? `the day's top setups, Nifty and Bank Nifty, and ${STARTER.picksPerDay} stocks of your choice a day`
+    : plan.tier === "plus"
+      ? "every NSE F&O stock, order block charts, market map, journal and tools, plus the members' Telegram group and zone alerts"
+      : "every NSE F&O stock, order block charts, market map, journal and tools";
+  const price = credit > 0 ? `${rupees(plan.amount)} minus ${rupees(credit)} Starter credit = ${rupees(due)}` : rupees(due);
+  const description = `${SITE.name} ${tier}, ${plan.days} days: ${what}. ${price}, one-time payment, no autopay.`.slice(0, 255);
+  const notes: Record<string, string> = {
+    site: SITE.name,
+    user: String(user.id),
+    name: user.name.slice(0, 256),
+    email: user.email.slice(0, 256),
+    plan: plan.id,
+    plan_name: `${tier} (${plan.name})`,
+    days: String(plan.days),
+    list_price: String(plan.amount),
+    starter_credit: String(credit),
+    amount: String(due),
+    includes: what.slice(0, 256),
+    mode: paymentMode(),
+  };
+  return { description, notes };
+}
+
 // Razorpay: makes an order for the chosen plan. The browser then opens Razorpay Checkout with it.
 export async function startRazorpay(planId: string) {
   const user = await requireUser("/checkout");
@@ -167,13 +197,14 @@ export async function startRazorpay(planId: string) {
   try {
     await eventsReady();
     const due = amountDue(plan, plan.id === "trial" ? 0 : await starterCredit(user));
-    const order = await createOrder(due, `u${user.id}-${Date.now()}`, { user: String(user.id), plan: plan.id });
+    const { description, notes } = paymentDetails(plan, due, user);
+    const order = await createOrder(due, `u${user.id}-${Date.now()}`, notes);
     await run(
       "INSERT INTO payments (user_id, days, amount, reference, status, created_at, plan, provider, mode, credit) VALUES (?, ?, ?, ?, 'created', ?, ?, 'razorpay', ?, ?)",
       user.id, plan.days, due, order.id, Date.now(), plan.id, paymentMode(), plan.amount - due,
     );
     await track("checkout_open", user.id, `${plan.name}${plan.amount > due ? `, Starter credit ₹${plan.amount - due}` : ""}${paymentMode() === "test" ? " (test mode)" : ""}`, due);
-    return { order: order.id, amount: order.amount, key: razorpayKeyId(), plan: plan.name, name: user.name, email: user.email };
+    return { order: order.id, amount: order.amount, key: razorpayKeyId(), plan: plan.name, description, name: user.name, email: user.email };
   } catch {
     return { error: "Could not start the payment. Please try again." };
   }
