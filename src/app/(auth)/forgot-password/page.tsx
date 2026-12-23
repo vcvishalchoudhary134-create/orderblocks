@@ -3,7 +3,7 @@ import { forgotPassword } from "@/app/actions";
 import ActionForm from "@/components/ActionForm";
 import AuthShell from "@/components/AuthShell";
 
-export const metadata = { title: "Reset your password | OrderBlocks" };
+export const metadata = { title: "Reset your password | OrderBlocks", robots: { index: false, follow: true } };
 
 export default function Page() {
   return (

@@ -28,7 +28,7 @@ export default function Desk({ name }: { name: string }) {
         alt=""
         width={900}
         height={759}
-        sizes="(min-width: 1100px) 440px, 52vw" loading="eager"
+        sizes="(min-width: 1100px) 440px, 52vw" loading="eager" fetchPriority="low"
         className="absolute bottom-0 left-1/2 w-[52%] max-w-[480px] -translate-x-1/2 md:w-[40%]"
         style={{ maskImage: FADE_BOTTOM, WebkitMaskImage: FADE_BOTTOM }}
       />

@@ -10,7 +10,12 @@ import { googleEnabled } from "@/lib/supabase";
 import { STOCK_COUNT } from "@/content/site";
 import PasswordInput from "@/components/PasswordInput";
 
-export const metadata = { title: "Create account | OrderBlocks" };
+export const metadata = {
+  title: "Create account | OrderBlocks",
+  description: "Create an OrderBlocks account to scan NSE F&O stocks for order block zones and liquidity sweeps, and keep a trading journal.",
+  alternates: { canonical: "/register" },
+  robots: { index: false, follow: true },
+};
 
 export default async function Page({ searchParams }: PageProps<"/register">) {
   if (await currentUser()) redirect("/app/home");

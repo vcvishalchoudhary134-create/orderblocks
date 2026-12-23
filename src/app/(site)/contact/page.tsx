@@ -1,12 +1,12 @@
 import Doc from "@/components/Doc";
 import { Cards, PageEnd } from "@/components/PageParts";
-import { SITE, type Section } from "@/content/site";
+import type { Metadata } from "next";
+import { SHARE, SITE, type Section } from "@/content/site";
 
-export const metadata = {
-  title: "Contact | OrderBlocks",
-  description: `Contact ${SITE.name}: email, WhatsApp and the grievance officer, for questions about your account, payments or refunds.`,
-  alternates: { canonical: "/contact" },
-};
+const title = "Contact OrderBlocks: Support, Billing and Grievances";
+const description = `Contact ${SITE.name}: email, WhatsApp and the grievance officer, for questions about your account, payments or refunds.`;
+
+export const metadata: Metadata = { title, description, alternates: { canonical: "/contact" }, openGraph: { ...SHARE, title, description, url: "/contact" } };
 
 const whatsapp = `https://wa.me/${SITE.phone.replace(/\D/g, "")}`;
 

@@ -1,0 +1,421 @@
+{
+  "property": "sc-domain:orderblocks.in",
+  "rows": [
+    {
+      "keys": [
+        "https://www.orderblocks.in/"
+      ],
+      "clicks": 101,
+      "impressions": 4636,
+      "ctr": 2.18,
+      "position": 5.4,
+      "page": "https://www.orderblocks.in/"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/scanner"
+      ],
+      "clicks": 11,
+      "impressions": 272,
+      "ctr": 4.04,
+      "position": 6.0,
+      "page": "https://www.orderblocks.in/scanner"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/testimonials"
+      ],
+      "clicks": 11,
+      "impressions": 373,
+      "ctr": 2.95,
+      "position": 7.2,
+      "page": "https://www.orderblocks.in/testimonials"
+    },
+    {
+      "keys": [
+        "http://orderblocks.in/"
+      ],
+      "clicks": 10,
+      "impressions": 283,
+      "ctr": 3.53,
+      "position": 5.4,
+      "page": "http://orderblocks.in/"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/market-map"
+      ],
+      "clicks": 10,
+      "impressions": 28,
+      "ctr": 35.71,
+      "position": 3.0,
+      "page": "https://www.orderblocks.in/market-map"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/blog"
+      ],
+      "clicks": 7,
+      "impressions": 296,
+      "ctr": 2.36,
+      "position": 6.5,
+      "page": "https://www.orderblocks.in/blog"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/eichermot-order-blocks"
+      ],
+      "clicks": 4,
+      "impressions": 4,
+      "ctr": 100,
+      "position": 1.2,
+      "page": "https://www.orderblocks.in/articles/eichermot-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/order-block-charts"
+      ],
+      "clicks": 3,
+      "impressions": 84,
+      "ctr": 3.57,
+      "position": 5.7,
+      "page": "https://www.orderblocks.in/order-block-charts"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles"
+      ],
+      "clicks": 2,
+      "impressions": 69,
+      "ctr": 2.9,
+      "position": 6.6,
+      "page": "https://www.orderblocks.in/articles"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/swiggy-order-blocks"
+      ],
+      "clicks": 2,
+      "impressions": 4,
+      "ctr": 50.0,
+      "position": 2.8,
+      "page": "https://www.orderblocks.in/articles/swiggy-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/pricing"
+      ],
+      "clicks": 2,
+      "impressions": 83,
+      "ctr": 2.41,
+      "position": 5.9,
+      "page": "https://www.orderblocks.in/pricing"
+    },
+    {
+      "keys": [
+        "https://orderblocks.in/"
+      ],
+      "clicks": 1,
+      "impressions": 1,
+      "ctr": 100,
+      "position": 1,
+      "page": "https://orderblocks.in/"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/about"
+      ],
+      "clicks": 1,
+      "impressions": 46,
+      "ctr": 2.17,
+      "position": 6.7,
+      "page": "https://www.orderblocks.in/about"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/best-order-block-scanners-for-nse"
+      ],
+      "clicks": 1,
+      "impressions": 2,
+      "ctr": 50.0,
+      "position": 16,
+      "page": "https://www.orderblocks.in/articles/best-order-block-scanners-for-nse"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/kotakbank-order-blocks"
+      ],
+      "clicks": 1,
+      "impressions": 2,
+      "ctr": 50.0,
+      "position": 3.5,
+      "page": "https://www.orderblocks.in/articles/kotakbank-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/kpittech-order-blocks"
+      ],
+      "clicks": 1,
+      "impressions": 1,
+      "ctr": 100,
+      "position": 2,
+      "page": "https://www.orderblocks.in/articles/kpittech-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/orderblocks-vs-chartink"
+      ],
+      "clicks": 1,
+      "impressions": 5,
+      "ctr": 20.0,
+      "position": 14.6,
+      "page": "https://www.orderblocks.in/articles/orderblocks-vs-chartink"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/sunpharma-order-blocks"
+      ],
+      "clicks": 1,
+      "impressions": 2,
+      "ctr": 50.0,
+      "position": 3,
+      "page": "https://www.orderblocks.in/articles/sunpharma-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/blog/read-the-market-first"
+      ],
+      "clicks": 1,
+      "impressions": 3,
+      "ctr": 33.33,
+      "position": 7.3,
+      "page": "https://www.orderblocks.in/blog/read-the-market-first"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/blog/what-is-an-order-block"
+      ],
+      "clicks": 1,
+      "impressions": 39,
+      "ctr": 2.56,
+      "position": 8.9,
+      "page": "https://www.orderblocks.in/blog/what-is-an-order-block"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/blog/what-liquidity-means"
+      ],
+      "clicks": 1,
+      "impressions": 7,
+      "ctr": 14.29,
+      "position": 20.1,
+      "page": "https://www.orderblocks.in/blog/what-liquidity-means"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/updates"
+      ],
+      "clicks": 1,
+      "impressions": 674,
+      "ctr": 0.15,
+      "position": 5.8,
+      "page": "https://www.orderblocks.in/updates"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/abb-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 6,
+      "page": "https://www.orderblocks.in/articles/abb-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/adanient-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 7,
+      "page": "https://www.orderblocks.in/articles/adanient-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/adanigreen-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 2,
+      "ctr": 0,
+      "position": 4,
+      "page": "https://www.orderblocks.in/articles/adanigreen-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/adanipower-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 2,
+      "page": "https://www.orderblocks.in/articles/adanipower-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/alkem-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 2,
+      "page": "https://www.orderblocks.in/articles/alkem-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/amber-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 2,
+      "ctr": 0,
+      "position": 5.5,
+      "page": "https://www.orderblocks.in/articles/amber-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/angelone-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 9,
+      "ctr": 0,
+      "position": 6.1,
+      "page": "https://www.orderblocks.in/articles/angelone-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/aplapollo-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 3,
+      "ctr": 0,
+      "position": 6.3,
+      "page": "https://www.orderblocks.in/articles/aplapollo-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/axisbank-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 2,
+      "page": "https://www.orderblocks.in/articles/axisbank-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/best-tools-for-fno-traders-india"
+      ],
+      "clicks": 0,
+      "impressions": 2,
+      "ctr": 0,
+      "position": 6.5,
+      "page": "https://www.orderblocks.in/articles/best-tools-for-fno-traders-india"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/bhartiartl-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 2,
+      "page": "https://www.orderblocks.in/articles/bhartiartl-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/bpcl-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 3,
+      "ctr": 0,
+      "position": 4.7,
+      "page": "https://www.orderblocks.in/articles/bpcl-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/break-of-structure-explained"
+      ],
+      "clicks": 0,
+      "impressions": 17,
+      "ctr": 0,
+      "position": 23.2,
+      "page": "https://www.orderblocks.in/articles/break-of-structure-explained"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/britannia-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 2,
+      "page": "https://www.orderblocks.in/articles/britannia-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/cams-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 4,
+      "page": "https://www.orderblocks.in/articles/cams-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/coforge-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 11,
+      "page": "https://www.orderblocks.in/articles/coforge-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/colpal-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 9,
+      "page": "https://www.orderblocks.in/articles/colpal-order-blocks"
+    },
+    {
+      "keys": [
+        "https://www.orderblocks.in/articles/coromandel-order-blocks"
+      ],
+      "clicks": 0,
+      "impressions": 1,
+      "ctr": 0,
+      "position": 5,
+      "page": "https://www.orderblocks.in/articles/coromandel-order-blocks"
+    }
+  ],
+  "totals": {
+    "clicks": 168,
+    "impressions": 7168,
+    "ctr": 2.34,
+    "position": 5.8
+  },
+  "totals_source": "dimensionless_aggregate",
+  "totals_complete": true,
+  "quick_wins": [],
+  "warnings": [],
+  "row_count": 40,
+  "error": null,
+  "date_range": {
+    "start": "2026-09-20",
+    "end": "2026-12-16"
+  }
+}

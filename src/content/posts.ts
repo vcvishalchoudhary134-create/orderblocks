@@ -1,13 +1,15 @@
 import type { Section } from "./site";
 import type { LinkHref } from "./links";
 
-export type Post = { slug: string; title: string; summary: string; topic: string; diagram?: boolean; sections: Section[] };
+// description: the search-result snippet (about 150 characters, with the search term); summary stays the on-page intro.
+export type Post = { slug: string; title: string; summary: string; description: string; topic: string; diagram?: boolean; sections: Section[] };
 
 export const POSTS: Post[] = [
   {
     slug: "what-is-an-order-block",
     title: "What is an order block?",
     summary: "The candle behind a strong move, why traders watch it, and when it stops counting.",
+    description: "What is an order block in trading? The last opposite candle before a strong move, why traders watch it on NSE charts, and when the zone stops counting.",
     topic: "Basics",
     diagram: true,
     sections: [
@@ -21,6 +23,7 @@ export const POSTS: Post[] = [
     slug: "how-to-read-the-chart",
     title: "How to read an OrderBlocks chart",
     summary: "Shaded zones, dashed lines, and the difference between fresh and tested.",
+    description: "How to read an OrderBlocks chart: demand and supply zones, fresh vs tested zones, dashed liquidity lines, and why to check the 15-minute chart too.",
     topic: "Using OrderBlocks",
     sections: [
       ["Start with the two labelled zones", "The stronger areas marked Demand and Supply are the nearest zones below and above the current price. Fainter areas are other zones that are still open."],
@@ -33,6 +36,7 @@ export const POSTS: Post[] = [
     slug: "what-liquidity-means",
     title: "What liquidity means on a chart",
     summary: "Why price often reaches just past an old high or low before turning.",
+    description: "What liquidity means on a chart: why stop-losses gather at old highs and lows, why price sweeps just past them, and how to read a breakout safely.",
     topic: "Basics",
     sections: [
       ["Orders gather at obvious places", "Many traders put a stop-loss just below a recent low or just above a recent high. Breakout traders put their entries in the same places. Together, those waiting orders are called liquidity."],
@@ -44,6 +48,7 @@ export const POSTS: Post[] = [
     slug: "the-first-return-to-a-zone",
     title: "The first return to a zone",
     summary: "What to look for when price comes back, and why distance matters.",
+    description: "The first return to an order block zone: why distance from the zone matters, what a retest can look like, and how to find stocks at their zone.",
     topic: "Basics",
     sections: [
       ["Let price come to you", "A stock that is 2% above its demand zone has already moved. The zone only becomes useful when price returns to it."],
@@ -55,6 +60,7 @@ export const POSTS: Post[] = [
     slug: "read-the-market-first",
     title: "Read the market before the stock",
     summary: "Use the market map and the sector table to see whether a stock has company.",
+    description: "Read the market before the stock: use market breadth, the market map and sector moves to see whether an NSE F&O stock is moving with or against the market.",
     topic: "Using OrderBlocks",
     sections: [
       ["Count both sides", "The bar at the top shows how many stocks are up and down from the open. If 100 of 140 are down, a rising stock is moving against the market."],
@@ -66,6 +72,7 @@ export const POSTS: Post[] = [
     slug: "order-blocks-for-option-buyers",
     title: "Order blocks for option buyers",
     summary: "A correct reading of the stock can still lose money in the option.",
+    description: "Order blocks for option buyers: why time decay can lose money even when the zone holds, checking spread and volume, and sizing for being wrong.",
     topic: "Options",
     sections: [
       ["Time works against you", "An option loses value as expiry gets closer. If the stock waits inside a zone for two hours, the option can fall even when the zone holds."],
@@ -77,6 +84,7 @@ export const POSTS: Post[] = [
     slug: "a-daily-routine",
     title: "A simple daily routine",
     summary: "A few minutes of reading, in the same order each day.",
+    description: "A simple daily routine for intraday F&O traders: wait 15 minutes, read the market, sectors and strongest stocks, note the zone, then journal the trades.",
     topic: "Routine",
     sections: [
       ["After the first 15 minutes", "Rankings jump around at the open. Let the first few candles finish before you read them."],
@@ -89,6 +97,7 @@ export const POSTS: Post[] = [
     slug: "position-size-and-journal",
     title: "Position size and the journal",
     summary: "Decide the loss first, then the quantity, and keep a record.",
+    description: "Position sizing for F&O trades: decide the loss first, work out the quantity from your stop, name every setup and read monthly totals in a trading journal.",
     topic: "Routine",
     sections: [
       ["Start from the loss", "Choose the most you are willing to lose on one trade. Divide it by the distance between your entry and the price where you would exit if wrong. The answer is your quantity.", "Example: you accept a loss of ₹1,000, with entry at 500 and exit at 495. The distance is ₹5, so the quantity is 200. If one F&O lot is larger than that, the trade is too large for you."],

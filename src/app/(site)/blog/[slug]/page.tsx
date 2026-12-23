@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const { slug } = await params;
   const post = POSTS.find((p) => p.slug === slug);
   const title = `${post?.title} | OrderBlocks`;
-  return { title, description: post?.summary, alternates: { canonical: `/blog/${slug}` }, openGraph: { ...SHARE, title, description: post?.summary, url: `/blog/${slug}`, type: "article" } };
+  return { title, description: post?.description, alternates: { canonical: `/blog/${slug}` }, openGraph: { ...SHARE, title, description: post?.description, url: `/blog/${slug}`, type: "article" } };
 }
 
 const anchor = (heading: string) => heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

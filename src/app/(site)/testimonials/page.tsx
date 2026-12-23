@@ -1,13 +1,33 @@
 import Link from "next/link";
 import { Cards, PageEnd } from "@/components/PageParts";
-import { SITE } from "@/content/site";
+import type { Metadata } from "next";
+import { cache } from "react";
+import { SHARE, SITE } from "@/content/site";
 import { all } from "@/lib/db";
 
-export const metadata = {
-  title: "Reviews | OrderBlocks",
-  description: `What paying users say about ${SITE.name}, the NSE F&O order block scanner. Published as written; we never pay for reviews.`,
-  alternates: { canonical: "/testimonials" },
-};
+const title = "Reviews | OrderBlocks";
+const description = `What ${SITE.name} users say about the NSE F&O order block scanner. Published as written; we never pay for reviews.`;
+
+// Kept out of search until there are enough reviews: an empty reviews page reads as thin content.
+const MIN_INDEXED_REVIEWS = 3;
+
+// cache(): metadata and the page share one query per request.
+const approvedReviews = cache(() =>
+  all<{ id: number; name: string; text: string }>(
+    "SELECT u.id, u.name, r.text FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.approved = 1 ORDER BY r.created_at DESC",
+  ),
+);
+
+export async function generateMetadata(): Promise<Metadata> {
+  const count = (await approvedReviews()).length;
+  return {
+    title,
+    description,
+    alternates: { canonical: "/testimonials" },
+    openGraph: { ...SHARE, title, description, url: "/testimonials" },
+    robots: count < MIN_INDEXED_REVIEWS ? { index: false, follow: true } : undefined,
+  };
+}
 
 const FAQ = [
   ["Who can write a review?", "Anyone with an account, from the account page in the app."],
@@ -17,9 +37,7 @@ const FAQ = [
 ] as const;
 
 export default async function Page() {
-  const reviews = await all<{ id: number; name: string; text: string }>(
-    "SELECT u.id, u.name, r.text FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.approved = 1 ORDER BY r.created_at DESC",
-  );
+  const reviews = await approvedReviews();
   return (
     <>
     <div className="mx-auto max-w-5xl px-6 md:px-12 py-14">
@@ -39,7 +57,7 @@ export default async function Page() {
     </div>
     <Cards title="How reviews work" columns={3} items={[
       ["Signed-in users only", "Every review comes from a real account, written from inside the app."],
-      ["Published as written", "No edits, no cherry-picked quotes."],
+      ["Published as written", "No edits. Reviews are held back only for spam, abuse or stock tips."],
       ["No profit claims", "Reviews about returns are not published; a tool cannot promise results."],
     ]} tone="panel" />
     <div className="pt-16" />

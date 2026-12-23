@@ -8,7 +8,13 @@ import { currentUser } from "@/lib/auth";
 import { googleEnabled } from "@/lib/supabase";
 import PasswordInput from "@/components/PasswordInput";
 
-export const metadata = { title: "Sign in | OrderBlocks" };
+export const metadata = {
+  title: "Sign in | OrderBlocks",
+  description: "Sign in to OrderBlocks to open the NSE F&O order block scanner, charts, strength board and your trading journal.",
+  alternates: { canonical: "/login" },
+  // Kept out of search results; links on it are still followed.
+  robots: { index: false, follow: true },
+};
 
 export default async function Page({ searchParams }: PageProps<"/login">) {
   if (await currentUser()) redirect("/app/home");

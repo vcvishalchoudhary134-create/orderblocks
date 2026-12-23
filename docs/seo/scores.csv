@@ -1,0 +1,2 @@
+date,overall,technical,content,on_page,schema,performance,ai_search,images,gsc_clicks_90d,gsc_impressions_90d,gsc_ctr_pct,gsc_avg_position,notes
+2026-12-19,68,80,42,76,64,97,56,70,168,7168,2.34,5.7,"First audit. Measured before the fixes in this folder's report were deployed. Performance is lab-only (PageSpeed, mobile)."

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Browser extensions add attributes to <html> before React loads; this only silences that tag.
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en-IN" data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable} antialiased`}>
       <body>{children}<ErrorReporter /><CookieConsent /></body>
     </html>
   );

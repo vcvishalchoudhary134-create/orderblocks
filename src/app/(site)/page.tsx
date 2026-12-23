@@ -79,7 +79,8 @@ async function structuredData() {
   const settings = await getSettings();
   return [
     { "@context": "https://schema.org", "@type": "Organization", name: SITE.name, url: siteUrl, logo: `${siteUrl}/icon.svg`,
-      sameAs: Object.values(SOCIAL).filter(Boolean) },
+      // sameAs only once a social profile is set in .env: an empty list says nothing.
+      ...(Object.values(SOCIAL).some(Boolean) && { sameAs: Object.values(SOCIAL).filter(Boolean) }) },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: siteUrl },
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: SITE.name, url: siteUrl,
       applicationCategory: "FinanceApplication", operatingSystem: "Web",

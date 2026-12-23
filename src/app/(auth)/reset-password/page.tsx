@@ -5,7 +5,7 @@ import AuthShell from "@/components/AuthShell";
 import { currentUser } from "@/lib/auth";
 import PasswordInput from "@/components/PasswordInput";
 
-export const metadata = { title: "Choose a new password | OrderBlocks" };
+export const metadata = { title: "Choose a new password | OrderBlocks", robots: { index: false, follow: true } };
 
 // Reached from the reset email, which has already signed the person in.
 export default async function Page() {
