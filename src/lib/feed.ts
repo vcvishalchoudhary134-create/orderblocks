@@ -1,10 +1,24 @@
 import { analyze, istDay, resample, session, type Analysis, type Candle, type Sweep } from "./engine";
+import { mergeToday, todayOf } from "./feed-merge";
+import { claimRefresh, endTurn, readShared, shareToday } from "./feed-share";
 import { fetchCandles, flushCandles, RateLimited, saveCandles, savedCandles, source } from "./prices";
 import { onTick, startStream, streaming, type Tick } from "./stream";
-import { upstoxKey, upstoxPrices, upstoxReady } from "./upstox";
+import { seedHistory, upstoxKey, upstoxPrices, upstoxReady } from "./upstox";
 import { INSTRUMENTS, type Instrument } from "./universe";
 
-const OPEN_REFRESH = 2 * 60_000;
+// Serverless hosts (Vercel) freeze a function once its response is sent: background work must be handed to after(),
+// and long-lived connections (the Upstox live stream) cannot stay open.
+const serverless = !!process.env.VERCEL;
+
+// 221 stocks every 5 minutes is 1,326 calls in 30 minutes; every 2 minutes would be 3,315, over Upstox's 2,000.
+// Between loads, the last prices (one call for all stocks, every 30 seconds) keep the forming candle moving.
+const OPEN_REFRESH = (serverless ? 5 : 2) * 60_000;
+// How often new prices are worked into the whole board. An opened chart always gets them at once (detail()).
+const ANALYZE_EVERY = serverless ? 60_000 : 3000;
+// Another server is loading: look again for its candles after this long.
+const SHARED_AGAIN = 20_000;
+// A refresh that has not ended by now was stopped by the host.
+const REFRESH_LOST = 150_000;
 const CLOSED_REFRESH = 15 * 60_000;
 const RATE_LIMIT_PAUSE = 60_000;
 
@@ -21,11 +35,13 @@ type State = {
   dirty: Set<string>;
   analyzedAt: number;
   hooked: boolean;
+  // When the candles taken from another server were loaded (feed-share.ts).
+  sharedAt: number;
 };
 
 // Kept on globalThis so dev-server reloads don't refetch everything.
-const store = globalThis as unknown as { feedV6?: State };
-const state = (store.feedV6 ??= {
+const store = globalThis as unknown as { feedV7?: State };
+const state = (store.feedV7 ??= {
   entries: new Map(),
   running: false,
   startedAt: 0,
@@ -35,6 +51,7 @@ const state = (store.feedV6 ??= {
   dirty: new Set(),
   analyzedAt: 0,
   hooked: false,
+  sharedAt: 0,
 });
 
 export function marketOpen(now: number) {
@@ -49,6 +66,49 @@ function add(instrument: Instrument, candles: Candle[], at: number) {
   state.entries.set(instrument.symbol, { instrument, candles, analysis, session: session(candles), at });
 }
 
+const refreshEvery = (now: number) => (marketOpen(now) ? OPEN_REFRESH : CLOSED_REFRESH);
+
+// On Vercel: takes the candles another server loaded, or loads them for all servers when it is this one's turn.
+async function refreshShared() {
+  state.running = true;
+  state.startedAt = Date.now();
+  const every = refreshEvery(state.startedAt);
+  let mine = false;
+  try {
+    const shared = await readShared(state.sharedAt);
+    if (shared) {
+      state.sharedAt = shared.at;
+      for (const i of INSTRUMENTS) {
+        const today = shared.today[i.symbol];
+        const own = state.entries.get(i.symbol);
+        // Without the earlier sessions there is too little history; those come from the saved candles (ready()).
+        if (!today || !own) continue;
+        add(i, mergeToday(own.candles, today), shared.at);
+        state.dirty.delete(i.symbol);
+      }
+      state.error = null;
+    }
+    mine = Date.now() - state.sharedAt >= every && (await claimRefresh(Date.now(), every));
+    if (mine) {
+      const at = Date.now();
+      const complete = await refresh();
+      // After a load that was cut short, the next turn comes a minute later, not a full round later.
+      state.sharedAt = complete ? at : at - every + RATE_LIMIT_PAUSE;
+      await shareToday(state.sharedAt, todayOf([...state.entries].map(([s, e]) => [s, e.candles])));
+      mine = false;
+    }
+    // The next look: when these candles are due again, or soon if another server is loading new ones.
+    state.startedAt = Math.max(state.sharedAt, Date.now() - every + SHARED_AGAIN);
+  } catch (e) {
+    console.error("Shared prices:", e instanceof Error ? e.message : e);
+    if (mine) await endTurn().catch(() => {});
+    state.startedAt = Date.now() - every + RATE_LIMIT_PAUSE;
+  } finally {
+    state.running = false;
+  }
+}
+
+// Loads every stock from the price source. True when it got through all of them.
 async function refresh() {
   state.running = true;
   state.startedAt = Date.now();
@@ -82,6 +142,7 @@ async function refresh() {
     state.startedAt = 0;
   }
   state.running = false;
+  return !limited;
 }
 
 // A new price moves the current 5-minute candle, or starts the next one. Analysis catches up in scan().
@@ -113,9 +174,6 @@ async function updatePrices() {
   } catch {}
 }
 
-// Serverless hosts (Vercel) freeze a function once its response is sent: background work must be handed to after(),
-// and long-lived connections (the Upstox live stream) cannot stay open.
-const serverless = !!process.env.VERCEL;
 let restoring: Promise<void> | null = null;
 
 // After a restart, the candles saved in the database, so the first page shows data at once.
@@ -123,7 +181,12 @@ export function ready() {
   if (state.entries.size) return Promise.resolve();
   return (restoring ??= savedCandles()
     .then((saved) => {
-      for (const i of INSTRUMENTS) if (saved.has(i.symbol) && !state.entries.has(i.symbol)) add(i, saved.get(i.symbol)!, 0);
+      for (const i of INSTRUMENTS) {
+        const candles = saved.get(i.symbol);
+        if (!candles || state.entries.has(i.symbol)) continue;
+        add(i, candles, 0);
+        seedHistory(i.symbol, candles);
+      }
     })
     .catch(() => {
       restoring = null;
@@ -135,8 +198,9 @@ export function ready() {
 export function ensureFresh(): Promise<unknown> {
   const now = Date.now();
   const work: Promise<unknown>[] = [ready()];
-  const due = now >= state.startedAt + (marketOpen(now) ? OPEN_REFRESH : CLOSED_REFRESH);
-  if (!state.running && due && now >= state.pausedUntil) work.push(refresh());
+  const due = now >= state.startedAt + refreshEvery(now);
+  const busy = state.running && now < state.startedAt + REFRESH_LOST;
+  if (!busy && due && now >= state.pausedUntil) work.push(serverless ? refreshShared() : refresh());
   if (upstoxReady() && !serverless && !state.hooked) {
     state.hooked = true;
     onTick(applyPrice);
@@ -175,7 +239,7 @@ export type Scan = {
 
 // Without full access, only the indices and the top 3 stocks on each side leave the server.
 export function scan(full: boolean): Scan {
-  if (state.dirty.size && Date.now() - state.analyzedAt > 3000) {
+  if (state.dirty.size && Date.now() - state.analyzedAt > ANALYZE_EVERY) {
     state.analyzedAt = Date.now();
     catchUp([...state.dirty]);
   }

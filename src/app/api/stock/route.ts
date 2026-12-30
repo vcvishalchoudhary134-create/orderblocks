@@ -4,6 +4,9 @@ import { detail, ensureFresh, lookup, ready, scan } from "@/lib/feed";
 import { starterLimitText, starterMayOpen } from "@/lib/starter";
 import { INSTRUMENTS } from "@/lib/universe";
 
+// Loading prices after the answer takes about a minute at most; the host's own limit is 5.
+export const maxDuration = 120;
+
 export async function GET(request: NextRequest) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first" }, { status: 401 });

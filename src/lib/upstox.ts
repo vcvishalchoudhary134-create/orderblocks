@@ -1,10 +1,11 @@
 import type { Candle } from "./engine";
+import { slot } from "./limiter";
 import NSE from "./nse-stocks.json";
 import KEYS from "./upstox-keys.json";
 
 // Candles and prices from Upstox, a licensed source. Needs UPSTOX_ACCESS_TOKEN in .env.
 // Upstox allows 50 calls a second, 500 a minute and 2,000 per 30 minutes; the limiter below stays under all three,
-// so a full pass over every stock simply slows down instead of being refused.
+// so a full pass over every stock slows down instead of being refused, and stops when the wait would be long.
 
 export class UpstoxLimited extends Error {}
 
@@ -15,21 +16,16 @@ const store = globalThis as unknown as { upstoxCalls?: number[]; upstoxHistory?:
 const calls = (store.upstoxCalls ??= []);
 const history = (store.upstoxHistory ??= new Map());
 
-async function slot() {
-  for (;;) {
-    const now = Date.now();
-    while (calls.length && calls[0] < now - 1_800_000) calls.shift();
-    const within = (ms: number) => calls.filter((t) => t > now - ms).length;
-    if (within(1000) < 20 && within(60_000) < 400 && calls.length < 1_850) {
-      calls.push(now);
-      return;
-    }
-    await new Promise((done) => setTimeout(done, 400));
-  }
-}
+const LIMITS: [number, number][] = [[1000, 20], [60_000, 400], [1_800_000, 1_850]];
+// Just over a minute: enough for the first load of the day (two calls a stock) to finish in one go.
+const MAX_WAIT = 65_000;
 
 async function get<T>(path: string): Promise<T> {
-  await slot();
+  try {
+    await slot(calls, LIMITS, MAX_WAIT);
+  } catch {
+    throw new UpstoxLimited();
+  }
   const res = await fetch(`https://api.upstox.com${path}`, {
     headers: { Authorization: `Bearer ${process.env.UPSTOX_ACCESS_TOKEN}`, Accept: "application/json" },
     signal: AbortSignal.timeout(15_000),
@@ -54,6 +50,15 @@ const toCandles = (raw: Raw[]): Candle[] =>
     .sort((a, b) => a.t - b.t);
 
 const istDate = (ms: number) => new Date(ms + 19800_000).toISOString().slice(0, 10);
+
+// Candles that already reach into today came from a load made today, so their earlier sessions are complete and
+// need not be fetched again by this server.
+export function seedHistory(symbol: string, candles: Candle[]) {
+  const today = istDate(Date.now());
+  if (history.get(symbol)?.day === today || !candles.length || istDate(candles.at(-1)!.t * 1000) !== today) return;
+  const past = candles.filter((k) => istDate(k.t * 1000) !== today);
+  if (past.length) history.set(symbol, { day: today, candles: past });
+}
 
 // The previous four sessions are fetched once a day; today's candles on every refresh.
 export async function upstoxCandles(symbol: string): Promise<Candle[]> {

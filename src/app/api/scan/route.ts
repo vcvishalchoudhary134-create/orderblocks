@@ -6,6 +6,9 @@ import { getSettings } from "@/lib/settings";
 import { ensureFresh, ready, scan } from "@/lib/feed";
 import { STARTER, todaysPicks } from "@/lib/starter";
 
+// Loading prices after the answer takes about a minute at most; the host's own limit is 5.
+export const maxDuration = 120;
+
 export async function GET() {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first" }, { status: 401 });

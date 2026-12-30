@@ -7,6 +7,9 @@ import { ensureFresh, ready, scan } from "@/lib/feed";
 export type MarketNow = { total: number; up: number; down: number; gainers: Move[]; losers: Move[] };
 type Move = { symbol: string; change: number };
 
+// Loading prices after the answer takes about a minute at most; the host's own limit is 5.
+export const maxDuration = 120;
+
 export async function GET() {
   if (!(await currentUser())) return Response.json({ error: "Sign in first" }, { status: 401 });
   await ready();
