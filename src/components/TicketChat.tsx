@@ -29,7 +29,7 @@ export default function TicketChat({ ticket, side, messages, closed, them }: {
   }, [ticket, side, messages.length]);
   // New replies show up without a reload.
   useEffect(() => {
-    const t = setInterval(() => router.refresh(), 15_000);
+    const t = setInterval(() => !document.hidden && router.refresh(), 15_000);
     return () => clearInterval(t);
   }, [router]);
   // Braces matter: newer browsers return a Promise from scrollIntoView, and React would take it for a cleanup.

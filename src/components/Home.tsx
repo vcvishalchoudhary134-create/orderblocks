@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Row, Scan } from "@/lib/feed";
 import { AT_ZONE, distance, distanceLabel, percent, price } from "@/lib/format";
+import { closedWait } from "@/lib/poll";
 import Feedback from "./Feedback";
 import { sectorsOf } from "./Flow";
 import { CandleLoader, RotatingQuote } from "./Quotes";
@@ -26,35 +27,43 @@ export default function Home({ name, premium, guides }: { name: string; premium:
   const [picked, setPicked] = useState<string | null>(null);
   // While the first scan is on its way: "slow" after a few seconds, "offline" if the server cannot be reached.
   const [wait, setWait] = useState<"loading" | "slow" | "offline">("loading");
-  const openRef = useRef(false);
-  useEffect(() => {
-    openRef.current = !!scan?.open;
-  }, [scan?.open]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     let loaded = false;
+    // Every 20 s while the market is open, at the next open once it is closed, and never while the tab is hidden:
+    // it catches up when the tab is shown again. The same as the scanner (Dashboard.tsx).
     const slow = setTimeout(() => !loaded && setWait("slow"), 6000);
     const poll = async () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      let pause = 20_000;
       try {
         const res = await fetch("/api/scan");
         if (res.status === 401) return router.push("/login");
         if (res.ok && !stopped) {
-          setScan(await res.json());
+          const next: Scan & { watch: string[] } = await res.json();
+          if (stopped) return;
+          setScan(next);
           loaded = true;
+          if (!next.open) pause = closedWait(Date.now());
+          if (next.loading || !next.rows.length) pause = 5_000;
         } else if (!loaded && !stopped) setWait("offline");
       } catch {
         if (!loaded && !stopped) setWait("offline");
       }
       // Until the first answer arrives, try again sooner.
-      if (!stopped) timer = setTimeout(poll, !loaded ? 5_000 : openRef.current ? 10_000 : 30_000);
+      if (!stopped) timer = setTimeout(poll, loaded ? pause : 5_000);
     };
+    const back = () => !document.hidden && !stopped && void poll();
+    document.addEventListener("visibilitychange", back);
     void poll();
     return () => {
       stopped = true;
       clearTimeout(timer);
       clearTimeout(slow);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [router]);
 

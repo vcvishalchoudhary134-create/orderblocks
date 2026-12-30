@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { adminLogout } from "@/app/actions";
 import AdminNav, { AdminTabs } from "@/components/admin/AdminNav";
+import UsageLimitsBar from "@/components/admin/UsageLimitsBar";
 import { LogoMark } from "@/components/LogoMark";
 import { overview } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/auth";
@@ -36,6 +37,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <form action={adminLogout}><button className="btn-quiet text-xs">Sign out</button></form>
           </div>
           <AdminTabs badges={badges} />
+          <UsageLimitsBar />
           {children}
         </main>
       </div>

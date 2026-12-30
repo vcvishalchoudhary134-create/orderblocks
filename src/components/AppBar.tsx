@@ -31,7 +31,7 @@ const label = "whitespace-nowrap md:opacity-0 md:transition-opacity md:group-hov
 
 // A slim rail that opens on hover or keyboard focus. On phones, a bar along the bottom.
 // With children (a page's own menu), the rail stays open and the menu sits under the main links, as one sidebar.
-// The user's tickets, checked when the page changes and every minute: the Support link and the bell use it.
+// The user's tickets, checked when the page changes and every minute while the tab is visible: the Support link and the bell use it.
 function useSupport() {
   const path = usePathname();
   const [summary, setSummary] = useState<SupportSummary | null>(null);
@@ -43,12 +43,15 @@ function useSupport() {
         .then((s: SupportSummary | null) => !stopped && s && setSummary(s))
         .catch(() => {});
     void load();
-    const t = setInterval(load, 60_000);
+    const visible = () => !document.hidden && void load();
+    const t = setInterval(visible, 60_000);
+    document.addEventListener("visibilitychange", visible);
     // A chat that was just read or answered asks for a fresh count.
     addEventListener("ob-support", load);
     return () => {
       stopped = true;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", visible);
       removeEventListener("ob-support", load);
     };
   }, [path]);

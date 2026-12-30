@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Row, Scan } from "@/lib/feed";
 import { AT_ZONE, BOARD_SIZE, clock, distance, percent, price } from "@/lib/format";
+import { closedWait } from "@/lib/poll";
 import Flow, { sectorsOf } from "./Flow";
 import HoverCard, { LockedHoverCard } from "./HoverCard";
 import SearchStocks from "./SearchStocks";
@@ -30,23 +31,6 @@ const rankBy = (next: Rank) => {
   localStorage.setItem(RANK_KEY, next);
   dispatchEvent(new Event(RANK_KEY));
 };
-
-// Market hours as the server counts them (src/lib/feed.ts marketOpen): weekdays 09:15 to 15:35 IST.
-const OPEN_MIN = 555;
-const CLOSE_MIN = 935;
-// How long a closed scanner waits before asking again: 10 min in the hour after the close, else until the next open.
-function closedWait(now: number) {
-  const ist = new Date(now + 19800_000);
-  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  const weekday = ist.getUTCDay() % 6 !== 0;
-  if (weekday && minutes >= CLOSE_MIN && minutes < CLOSE_MIN + 60) return 10 * 60_000;
-  // The next weekday 09:15 IST, plus a few seconds for the server to start its refresh.
-  const open = new Date(ist);
-  open.setUTCHours(0, OPEN_MIN, 5, 0);
-  if (!(weekday && minutes < OPEN_MIN)) open.setUTCDate(open.getUTCDate() + 1);
-  while (open.getUTCDay() % 6 === 0) open.setUTCDate(open.getUTCDate() + 1);
-  return Math.max(60_000, open.getTime() - ist.getTime());
-}
 
 export default function Dashboard() {
   const router = useRouter();
