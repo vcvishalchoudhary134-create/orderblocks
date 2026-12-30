@@ -5,7 +5,9 @@ import { get } from "@/lib/db";
 import { allPlans, getSettings } from "@/lib/settings";
 import { INSTRUMENTS } from "@/lib/universe";
 
-export const metadata = { title: "Welcome | OrderBlocks" };
+// Browser translation rewrites the text React is about to change, and the steps then crash ("insertBefore").
+// This stops the offer to translate; translate="no" in Onboarding stops the translation itself.
+export const metadata = { title: "Welcome | OrderBlocks", other: { google: "notranslate" } };
 
 // New accounts land here first (see /app). It can be opened again later from the same address.
 export default async function Page() {

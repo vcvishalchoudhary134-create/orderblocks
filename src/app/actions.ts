@@ -75,17 +75,6 @@ async function moveOldAccount(email: string, password: string) {
   return true;
 }
 
-// "Continue with Google": Supabase sends the person to Google, then back to /auth/callback, which signs them in.
-// A new email gets an account (the link_auth_user trigger); an existing email signs in to that account.
-export async function googleLogin(form: FormData) {
-  const next = nextPath(form);
-  const { data, error } = await (await authClient()).auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: { prompt: "select_account" } },
-  });
-  redirect(error || !data.url ? "/login?google=failed" : data.url);
-}
-
 export async function login(_: Message, form: FormData): Promise<Message> {
   const email = text(form, "email").toLowerCase();
   const password = String(form.get("password") ?? "").slice(0, 200);

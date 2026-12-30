@@ -166,7 +166,7 @@ export default function Onboarding({ name, plans, symbols, draft }: {
   }
 
   return (
-    <div className="relative h-dvh w-full overflow-clip bg-page">
+    <div translate="no" className="notranslate relative h-dvh w-full overflow-clip bg-page">
       <div aria-hidden className="pointer-events-none absolute -left-40 -top-40 size-[28rem] rounded-full bg-accent/10 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-40 size-[28rem] rounded-full bg-bull/10 blur-3xl" />
 
