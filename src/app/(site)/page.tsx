@@ -67,7 +67,7 @@ const FAQ = [
   ["How often do prices update?", "About every 2 minutes while the market is open. Prices can be delayed, so check them with your broker."],
   ["Does it work on a phone?", "Yes, in any browser. There is nothing to install."],
   ["Is the strength score a prediction?", "No. It measures how far a stock has already moved today compared with a normal day, and how little of that move it has given back."],
-  ["Can I get a refund?", `Yes, within ${SITE.refundDays} days of your first purchase, without giving a reason.`],
+  ["Can I get a refund?", `On the Pro + Telegram plan, yes: within ${SITE.refundDays} days of your first purchase, without giving a reason. Starter and Pro payments are not refunded, unless you were charged twice or a fault on our side stopped you using the site.`],
 ];
 
 const heading = "font-serif font-bold tracking-tight";

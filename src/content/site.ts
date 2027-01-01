@@ -10,6 +10,7 @@ export const SITE = {
   phone: process.env.CONTACT_PHONE || "+91 98055 59015",
   legalUpdated: "3 December 2026",
   refundDays: 7,
+  refundPolicyUpdated: "1 January 2027",
 };
 
 // The public address, used in search-engine files and link previews. Set SITE_URL in .env.

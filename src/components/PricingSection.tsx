@@ -26,7 +26,7 @@ export default async function PricingSection({ title = "h2" }: { title?: "h1" | 
             />
           </div>
           <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-ink/70">
-            {[razorpayReady() ? "UPI, card or netbanking" : "Pay by UPI", "No auto-renew", `${SITE.refundDays}-day refund`].map((t) => (
+            {[razorpayReady() ? "UPI, card or netbanking" : "Pay by UPI", "No auto-renew", `${SITE.refundDays}-day refund on Pro + Telegram`].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <span aria-hidden className="size-1.5 rounded-full bg-accent" />
                 {t}

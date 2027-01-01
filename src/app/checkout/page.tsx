@@ -82,7 +82,7 @@ export default async function Page({ searchParams }: PageProps<"/checkout">) {
           </section>
 
           <p className="text-center text-sm text-muted">
-            A plan starts once the payment is checked. <Link href="/refund-policy" className="underline">Refund policy</Link> and <Link href="/terms" className="underline">terms</Link>
+            A plan starts once the payment is checked. Only Pro + Telegram can be refunded, within {SITE.refundDays} days of a first purchase. <Link href="/refund-policy" className="underline">Refund policy</Link> and <Link href="/terms" className="underline">terms</Link>
           </p>
         </main>
       </div>

@@ -13,7 +13,7 @@ const whatsapp = `https://wa.me/${SITE.phone.replace(/\D/g, "")}`;
 const SECTIONS: Section[] = [
   ["Email", `Write to ${SITE.email}. We answer within one working day.`],
   ["WhatsApp", `Message us on WhatsApp at ${SITE.phone}: ${whatsapp}`],
-  ["Account and payments", `For a payment, a refund or your plan, write from the email you signed up with and include the payment reference. Refunds are covered by the refund policy: within ${SITE.refundDays} days of your first purchase.`],
+  ["Account and payments", `For a payment, a refund or your plan, write from the email you signed up with and include the payment reference. Refunds are covered by the refund policy: on Pro + Telegram, within ${SITE.refundDays} days of your first purchase.`],
   ["Grievance officer", `${SITE.grievanceOfficer}, ${SITE.business}, ${SITE.city}. Email: ${SITE.email}.`],
   ["What we cannot help with", `${SITE.name} gives analysis only. We cannot say what to buy or sell, and we never ask for your broker login or OTP.`],
 ];
@@ -21,7 +21,7 @@ const SECTIONS: Section[] = [
 const FAQ = [
   ["How quickly do you reply?", "Within one working day by email. WhatsApp is usually faster during market hours."],
   ["I paid but my plan did not open. What now?", "Refresh the billing page first. If it still shows no plan, send us the Razorpay payment reference and we will sort it out."],
-  ["How do I ask for a refund?", `Email us from your account's email within ${SITE.refundDays} days of your first purchase. No reason is needed.`],
+  ["How do I ask for a refund?", `Email us from your account's email within ${SITE.refundDays} days of your first purchase. Refunds are available on the Pro + Telegram plan only.`],
   ["Can you tell me which stock to trade?", `No. ${SITE.name} gives analysis only and we cannot give tips or advice, by email or anywhere else.`],
   ["How do I delete my account?", "Email us from your account's email and we will delete your account and journal."],
 ] as const;

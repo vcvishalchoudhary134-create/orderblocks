@@ -27,7 +27,7 @@ const PRINCIPLES = [
   ["Rules, not opinions", "Every zone and ranking comes from a published rule, applied the same way to every stock."],
   ["Facts, not calls", "We show what price has done. We never say what to buy or sell, or where to set a target."],
   ["Your decision", "The scanner narrows the list. Whether and how to trade stays entirely with you."],
-  ["No lock-in", "Plans are one-time payments that end by themselves. No auto-debit, and a refund window."],
+  ["No lock-in", "Plans are one-time payments that end by themselves. No auto-debit."],
   ["Private by default", "Your journal and watchlist are yours. We never ask for broker logins or OTPs."],
   ["Plain language", "Every guide and screen is written so a new trader can follow it."],
 ] as const;

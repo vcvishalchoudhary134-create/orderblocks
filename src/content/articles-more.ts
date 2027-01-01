@@ -53,11 +53,11 @@ export const MORE: Article[] = [
       ["2. Zones by written rules, not opinion", "Every zone comes from a published rule, applied the same way to every stock. You can check any zone against the candles, and two people looking at the same chart see the same zone."],
       ["3. Context before the stock", "The market map and sector list show whether the day is broad or narrow and which groups are leading, so a stock is never read on its own."],
       ["4. A journal built in", "Log trades with setup, risk and emotion, see net P&L after charges and review by setup each week, in the same app."],
-      ["5. Honest by design", `No tips, no targets, no buy or sell calls, and no profit claims. Plans are one-time payments with no auto-debit and a ${SITE.refundDays}-day refund on your first purchase.`],
+      ["5. Honest by design", `No tips, no targets, no buy or sell calls, and no profit claims. Plans are one-time payments with no auto-debit and a ${SITE.refundDays}-day refund on a first Pro + Telegram purchase.`],
       ["Who it is not for", "Anyone looking for trade calls, guaranteed returns or a full charting and backtesting platform. Pair it with your broker or a charting tool for that."],
     ],
     faq: [
-      ["Is it worth paying for?", "Try the 7-day Starter week and judge for yourself. If it does not save you time, ask for a refund within the refund window."],
+      ["Is it worth paying for?", "Try the 7-day Starter week and judge for yourself. Starter is a small one-time payment and is not refunded."],
       ["Does it work on a phone?", "Yes, in any browser. Nothing to install."],
       ["Is my data safe?", "Your journal is private to your account and we never ask for broker logins or OTPs."],
     ],

@@ -4,7 +4,7 @@ import PricingSection from "@/components/PricingSection";
 import { SITE, SHARE } from "@/content/site";
 
 const title = "Pricing: Order Block Scanner Plans | OrderBlocks";
-const description = `OrderBlocks plans for the NSE F&O order block scanner: a 30-day Starter, then Pro monthly or yearly. UPI, card or netbanking, no auto-renew and a ${SITE.refundDays}-day refund.`;
+const description = `OrderBlocks plans for the NSE F&O order block scanner: a 30-day Starter, then Pro monthly or yearly. UPI, card or netbanking, no auto-renew, and a ${SITE.refundDays}-day refund on Pro + Telegram.`;
 
 export const metadata: Metadata = {
   title, description,
@@ -16,7 +16,7 @@ const FAQ = [
   ["Is there a free plan?", "No. The Starter plan is a small start for 30 days: the day's top setups, Nifty and Bank Nifty, and 3 stocks of your choice a day. Pro opens every stock, the full market map and the journal."],
   ["How do I pay?", "By UPI, card or netbanking. Your plan starts as soon as the payment goes through."],
   ["Does it renew automatically?", "No. A plan ends on its date unless you buy again."],
-  ["Can I get a refund?", `Yes, within ${SITE.refundDays} days of your first purchase, without giving a reason.`],
+  ["Can I get a refund?", `On the Pro + Telegram plan, yes: within ${SITE.refundDays} days of your first purchase, without giving a reason. Starter and Pro payments are not refunded, unless you were charged twice or a fault on our side stopped you using the site.`],
   ["What is Pro + Telegram?", "Everything in Pro, plus a private Telegram group with factual zone alerts. Never buy or sell calls."],
   ["Can I switch plans?", "Yes. Buy another plan at any time. The new days are added on top of what is left, so nothing is lost."],
   ["Is this investment advice?", `No. ${SITE.name} gives analysis only and is not registered with SEBI.`],
@@ -86,7 +86,7 @@ export default function Page() {
 
       <Cards title="Payments and refunds" columns={3} items={[
         ["Secure checkout", "Payments run through Razorpay. Your card and UPI details go to Razorpay, never to us."],
-        [`${SITE.refundDays}-day refund`, `Changed your mind? Ask within ${SITE.refundDays} days of your first purchase for a full refund, no reason needed.`],
+        [`${SITE.refundDays}-day refund`, `On Pro + Telegram, ask within ${SITE.refundDays} days of your first purchase for a full refund. Starter and Pro are not refunded.`],
         ["No auto-debit", "We never save a mandate. When a plan ends, it simply ends until you buy again."],
       ]} />
 

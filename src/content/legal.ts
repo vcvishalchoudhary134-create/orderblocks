@@ -67,10 +67,12 @@ export const TERMS: Doc = {
 
 export const REFUNDS: Doc = {
   title: "Refund policy",
-  intro: `You can get your first payment back within ${refundDays} days.`,
+  intro: `Refunds are available on the Pro + Telegram plan only, within ${refundDays} days of your first purchase.`,
   sections: [
-    [`${refundDays}-day refund`, `If ${name} is not useful to you, ask for a full refund within ${refundDays} days of your first purchase. You do not have to give a reason.`],
-    ["After that", "Later purchases and requests are not refunded, unless you were charged twice or could not use the service because of a fault on our side."],
+    ["Pro + Telegram", `If your first purchase is the Pro + Telegram plan and ${name} is not useful to you, ask for a full refund within ${refundDays} days of paying. You do not have to give a reason.`],
+    ["Starter and Pro", "Payments for the Starter and Pro plans are not refunded."],
+    ["Charged twice, or a fault on our side", "On any plan, we refund you if you were charged twice or could not use the service because of a fault on our side."],
+    ["Payments before this change", `This policy applies to payments made after it was published on ${SITE.refundPolicyUpdated}. Earlier payments keep the earlier policy: a full refund of a first purchase on any plan, asked for within ${refundDays} days.`],
     ["How to ask", `Write to ${email} from your account's email address. Approved refunds go back to the UPI account you paid from.`],
   ],
 };
