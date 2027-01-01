@@ -9,7 +9,7 @@ export const LINKS = {
   "/market-map": ["Market map", "Every stock's path since the open, breadth and the sectors leading the day."],
   "/trading-journal": ["Trading journal", "Log trades, see P&L after charges and review your habits each week."],
   "/how-it-works": ["How a zone is found", "The exact written rules behind every zone, liquidity level and ranking."],
-  "/pricing": ["Pricing", "A 7-day Starter week, then Pro monthly or yearly. Nothing renews by itself."],
+  "/pricing": ["Pricing", "A 30-day Starter plan, then Pro monthly or yearly. Nothing renews by itself."],
   "/blog": ["All guides", "Order blocks, liquidity and a routine for reading the market."],
   "/about": ["About OrderBlocks", "Why it exists, who it is for and how it stays on the right side of the rules."],
   "/contact": ["Contact", "Email or WhatsApp for questions about your account, a payment or a refund."],

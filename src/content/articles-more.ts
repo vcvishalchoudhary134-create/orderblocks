@@ -57,7 +57,7 @@ export const MORE: Article[] = [
       ["Who it is not for", "Anyone looking for trade calls, guaranteed returns or a full charting and backtesting platform. Pair it with your broker or a charting tool for that."],
     ],
     faq: [
-      ["Is it worth paying for?", "Try the 7-day Starter week and judge for yourself. Starter is a small one-time payment and is not refunded."],
+      ["Is it worth paying for?", "Try the 30-day Starter plan and judge for yourself. Starter is a small one-time payment and is not refunded."],
       ["Does it work on a phone?", "Yes, in any browser. Nothing to install."],
       ["Is my data safe?", "Your journal is private to your account and we never ask for broker logins or OTPs."],
     ],

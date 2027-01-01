@@ -12,5 +12,5 @@ export const planFeatures = () => ({
   // Shown with a lock on the Starter card: what Pro adds.
   trialLocked: [`All ${STOCK_COUNT} F&O stocks`, "Full market map and sectors", "Trading journal and risk tools"],
   pro: [`All ${STOCK_COUNT} F&O stocks, both sides`, "Order block charts and liquidity levels", "Market map and sectors", "Trading journal and risk tools", "Works on phone and computer"],
-  plus: ["Everything in Pro", "Private members' Telegram group", "Live alert when a top stock reaches its zone", "Alerts state facts only: no buy or sell calls"],
+  plus: ["Everything in Pro", "Alerts page for the stocks you pick, with desktop alerts", "Alert history and daily success rate", "Private members' Telegram group", "Alerts state facts only: no buy or sell calls"],
 });

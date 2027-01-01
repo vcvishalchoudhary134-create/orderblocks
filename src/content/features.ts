@@ -50,7 +50,7 @@ export const FEATURE_PAGES: Feature[] = [
       ["Check the zone", "Open the chart, see where the zone is and how far price is from it, then decide yourself."],
     ],
     faq: [
-      ["How much does the order block scanner cost?", "It starts with a 7-day Starter week, then Pro monthly or yearly. Every plan is a one-time payment and none renews by itself."],
+      ["How much does the order block scanner cost?", "It starts with a 30-day Starter plan, then Pro monthly or yearly. Every plan is a one-time payment and none renews by itself."],
       ["How often does the scanner update?", "About every 2 minutes while the NSE market is open. Prices can be delayed, so confirm them with your broker."],
       ["Does it give buy or sell signals?", "No. It ranks stocks and marks zones with fixed, published rules. It never tells you what to trade."],
       ["Which stocks does it cover?", `All ${STOCK_COUNT} stocks in the NSE F&O segment, plus NIFTY and BANKNIFTY for context.`],

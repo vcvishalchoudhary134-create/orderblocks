@@ -17,7 +17,7 @@ const FAQ = [
   ["How do I pay?", "By UPI, card or netbanking. Your plan starts as soon as the payment goes through."],
   ["Does it renew automatically?", "No. A plan ends on its date unless you buy again."],
   ["Can I get a refund?", `On the Pro + Telegram plan, yes: within ${SITE.refundDays} days of your first purchase, without giving a reason. Starter and Pro payments are not refunded, unless you were charged twice or a fault on our side stopped you using the site.`],
-  ["What is Pro + Telegram?", "Everything in Pro, plus a private Telegram group with factual zone alerts. Never buy or sell calls."],
+  ["What is Pro + Telegram?", "Everything in Pro, plus alerts on the site for the stocks you pick, desktop alerts while the page is open, and a private Telegram group. Never buy or sell calls."],
   ["Can I switch plans?", "Yes. Buy another plan at any time. The new days are added on top of what is left, so nothing is lost."],
   ["Is this investment advice?", `No. ${SITE.name} gives analysis only and is not registered with SEBI.`],
 ] as const;
@@ -32,7 +32,8 @@ const TABLE = [
   ["Watchlist", "3 stocks", "30 stocks", "30 stocks"],
   ["Trading journal and risk calculator", "🔒", yes, yes],
   ["Members' guides", yes, yes, yes],
-  ["Private Telegram group with zone alerts", "🔒", "🔒", yes],
+  ["Alerts page with desktop alerts and history", "🔒", "🔒", yes],
+  ["Private Telegram group", "🔒", "🔒", yes],
   ["Length", "30 days", "1 month or 1 year", "1 month or 1 year"],
   ["Renews by itself", "No", "No", "No"],
 ] as const;

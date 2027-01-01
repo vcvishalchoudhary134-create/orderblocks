@@ -185,7 +185,7 @@ export default function Billing({ plans, upi, razorpay, current, until, trialUse
         <div id="pay-panel" className="scroll-mt-4 rounded-3xl border border-accent/30 bg-white/[0.03] p-5 md:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">
-              Pay for {chosen.id === "trial" ? "Starter · 7 days" : chosen.tier === "plus" ? `Pro + Telegram · ${chosen.days} days` : `Pro · ${chosen.days} days`} ·{" "}
+              Pay for {chosen.id === "trial" ? `Starter · ${chosen.days} days` : chosen.tier === "plus" ? `Pro + Telegram · ${chosen.days} days` : `Pro · ${chosen.days} days`} ·{" "}
               <span className="font-mono text-accent">{inr(due(chosen))}</span>
             </h2>
             <button type="button" onClick={() => setChosen(null)} className="cursor-pointer text-xs text-muted hover:text-ink">Cancel</button>
