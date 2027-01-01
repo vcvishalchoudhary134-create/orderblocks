@@ -1,22 +1,30 @@
 import type { Section } from "./site";
 import type { LinkHref } from "./links";
 
+// seoTitle: the <title>, where it should say more than the heading. updated: when this guide was last changed.
 // description: the search-result snippet (about 150 characters, with the search term); summary stays the on-page intro.
-export type Post = { slug: string; title: string; summary: string; description: string; topic: string; diagram?: boolean; sections: Section[] };
+export type Post = { slug: string; title: string; summary: string; description: string; topic: string; seoTitle?: string; updated?: string; diagram?: boolean; sections: Section[] };
 
 export const POSTS: Post[] = [
   {
     slug: "what-is-an-order-block",
     title: "What is an order block?",
-    summary: "The candle behind a strong move, why traders watch it, and when it stops counting.",
-    description: "What is an order block in trading? The last opposite candle before a strong move, why traders watch it on NSE charts, and when the zone stops counting.",
+    seoTitle: "What Is an Order Block in Trading? With Example",
+    updated: "2027-01-01",
+    summary: "The candle behind a strong move: how to identify it, an example with numbers, and when it stops counting.",
+    description: "What is an order block in trading? How to identify one in 5 steps, an example with numbers, bullish vs bearish, and when the zone stops counting.",
     topic: "Basics",
     diagram: true,
     sections: [
       ["The short answer", "An order block is the last candle against the trend before price moves away strongly. Before a sharp rise, it is the last falling candle. Before a sharp fall, it is the last rising candle.", "The high and low of that candle become a zone. Below price it is called demand, and above price it is called supply."],
+      ["Bullish and bearish order blocks", "A bullish order block is the last falling candle before a strong rise. Its zone sits below price, so it is a demand zone. Traders watch whether price turns up when it comes back.", "A bearish order block is the last rising candle before a strong fall. Its zone sits above price, so it is a supply zone. Traders watch whether price turns down when it comes back."],
+      ["How to identify an order block", "1. Find a move that is large for that stock, not just a few normal candles in a row.", "2. Check that a candle in that move closed beyond an earlier swing high (for a rise) or swing low (for a fall). A wick past the level is not enough.", "3. Go back to where the move started and find the last candle of the opposite colour.", "4. Mark the high and the low of that candle, wicks included. The space between them is the zone.", "5. Look at every candle since then. If one has closed through the far side, the zone is finished. If price has not come back at all, the zone is fresh."],
+      ["An example with numbers", "These numbers are made up to show the steps. A stock has a recent swing high at ₹508. It drifts down, and one falling 5-minute candle has a high of ₹502 and a low of ₹499. The next candles climb fast, and one closes at ₹511, above the old high.", "That falling candle is the order block, and its zone is ₹499 to ₹502. If price later dips to ₹501.50, it is back inside the zone. If a candle then closes at ₹498, below the low, the zone has failed. If price instead moves back up, the zone has held this time. Neither result can be known in advance."],
       ["Why traders watch it", "The idea is that large buyers or sellers were active there, and some may still have orders waiting. A price chart cannot prove this. What it can show is where the last strong move began."],
       ["When it counts", "A small bounce is not enough. OrderBlocks needs a move that is large for that stock and that closes beyond an earlier swing high or low."],
       ["When it is finished", "If a candle closes through the far side of the zone, the idea has failed and the zone is removed from the chart."],
+      ["Order block and fair value gap", "They mark different parts of the same move. An order block is the candle the move started from. A fair value gap is the space the move left behind, where the wicks of the candles on either side of a big candle do not meet. Many traders look at both, but a chart can have one without the other."],
+      ["Finding order blocks on NSE stocks", "You can mark them by hand on any candle chart with the five steps above. It is good practice, but slow across more than 200 F&O stocks. OrderBlocks applies the same rules to every F&O stock, NIFTY and BANKNIFTY while the market is open, and its screener can show only the stocks at their zone."],
     ],
   },
   {

@@ -11,12 +11,12 @@ export const generateStaticParams = () => POSTS.map(({ slug }) => ({ slug }));
 export const dynamicParams = false;
 
 // When the guides were last checked. Change it when a guide is edited.
-const UPDATED = "2026-12-10";
+const CHECKED = "2026-12-10";
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const post = POSTS.find((p) => p.slug === slug);
-  const title = `${post?.title} | OrderBlocks`;
+  const title = `${post?.seoTitle ?? post?.title} | OrderBlocks`;
   return { title, description: post?.description, alternates: { canonical: `/blog/${slug}` }, openGraph: { ...SHARE, title, description: post?.description, url: `/blog/${slug}`, type: "article" } };
 }
 
@@ -30,20 +30,21 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
   const more = POST_MORE[post.slug];
   const next = POSTS[(i + 1) % POSTS.length];
   const path = `/blog/${post.slug}`;
+  const updated = post.updated ?? CHECKED;
   const article = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.title,
     description: post.summary,
     url: `${siteUrl}${path}`,
-    dateModified: UPDATED,
+    dateModified: updated,
     author: { "@type": "Organization", name: SITE.name, url: siteUrl },
     publisher: { "@type": "Organization", name: SITE.name, logo: { "@type": "ImageObject", url: `${siteUrl}/icon.svg` } },
   };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, "\\u003c") }} />
-      <Doc eyebrow={post.topic} title={post.title} intro={post.summary} note={`Updated ${new Date(UPDATED).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · ${SITE.name} guides`} sections={post.sections} anchors>
+      <Doc eyebrow={post.topic} title={post.title} intro={post.summary} note={`Updated ${new Date(updated).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · ${SITE.name} guides`} sections={post.sections} anchors>
         <div className="card mt-8 p-6">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">Key takeaways</p>
           <ul className="mt-3 space-y-2">

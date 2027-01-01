@@ -8,7 +8,8 @@ export const SITE = {
   email: process.env.CONTACT_EMAIL || "[contact email]",
   grievanceOfficer: process.env.GRIEVANCE_OFFICER || "[grievance officer name]",
   phone: process.env.CONTACT_PHONE || "+91 98055 59015",
-  legalUpdated: "3 December 2026",
+  legalUpdated: "1 January 2027",
+  cookiesUpdated: "3 December 2026",
   refundDays: 7,
   refundPolicyUpdated: "1 January 2027",
 };

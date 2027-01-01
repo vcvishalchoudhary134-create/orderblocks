@@ -15,7 +15,7 @@ const FEATURES = [
     title: "Order block charts",
     eyebrow: "See the zone",
     text: "See where the last strong move began, and how far price is from it now.",
-    more: "Every chart opens with the zones already drawn, so you spend your time deciding, not drawing boxes.",
+    more: "Every live chart, NIFTY and BANKNIFTY included, opens with the zones already drawn, so you spend your time deciding, not drawing boxes.",
     points: [
       ["Demand and supply zones", "Drawn for you from the last candle before a strong move."],
       ["Fresh and tested", "A zone price has come back to is marked, so you know which ones are untouched."],
@@ -62,6 +62,7 @@ const STEPS = [
 ] as const;
 
 const FAQ = [
+  ["Is OrderBlocks an order block screener?", `Yes. It is a scanner and screener for ${STOCK_COUNT} NSE F&O stocks: it ranks the strongest stocks on each side, and can show only those at their order block zone.`],
   ["Does it place orders?", "No. It never connects to your trading account. It only shows analysis."],
   ["Does it tell me what to buy?", "No. It ranks stocks by how far they have moved and marks zones by fixed rules. What you do with that is your decision."],
   ["How often do prices update?", "About every 2 minutes while the market is open. Prices can be delayed, so check them with your broker."],

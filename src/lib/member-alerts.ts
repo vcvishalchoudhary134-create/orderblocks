@@ -1,9 +1,10 @@
 import { findAlerts, zoneResult } from "./alert-rules";
 import type { User } from "./auth";
-import { all, run } from "./db";
+import { all, get, run } from "./db";
 import { normalRange } from "./engine";
 import { detail, marketOpen, scan } from "./feed";
 import { AT_ZONE, distance, percent, price } from "./format";
+import { limiter } from "./allow";
 
 // Alerts on the site for Pro + Telegram, beside the Telegram group: the alerts page, with desktop notifications,
 // the history and how the zones did. Each member has their own, for the stocks on their watchlist (picked in the
@@ -17,6 +18,12 @@ export type AlertDay = { day: string; alerts: number; held: number; broke: numbe
 export type AlertPage = { day: string; today: string; picks: string[]; alerts: MemberAlert[]; days: AlertDay[]; open: boolean };
 
 const KEEP = 30 * 86_400_000;
+// A member's stocks are checked at most once in this time, however many tabs ask.
+const mayCheck = limiter(1, 10_000);
+// Nothing more is saved for a member once a day has this many. One check adds at most two for each picked stock, so a
+// day always fits in what the page reads.
+const DAY_FULL = 400;
+const DAY_READ = 500;
 
 const state = globalThis as unknown as { memberAlerts?: { ready?: Promise<unknown>; prunedAt: number } };
 const own = (state.memberAlerts ??= { prunedAt: 0 });
@@ -52,6 +59,8 @@ const istDay = (ms: number) => new Date(ms + 19800_000).toISOString().slice(0, 1
 async function store(userId: number, picks: string[], now: number, day: string) {
   const found = findAlerts(scan(true).rows, picks, (s) => detail(s, 5)?.analysis.sweeps.at(-1), day, now, AT_ZONE, { price, percent, distance });
   if (!found.length) return;
+  const saved = await get<{ n: number }>("SELECT COUNT(*)::int n FROM member_alerts WHERE user_id = ? AND day = ?", userId, day);
+  if (saved && saved.n >= DAY_FULL) return;
   await run(
     `INSERT INTO member_alerts (user_id, key, day, at, symbol, kind, side, text, detail, zone_top, zone_bottom, zone_range)
      VALUES ${found.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")} ON CONFLICT (user_id, key) DO NOTHING`,
@@ -98,10 +107,10 @@ export async function alertPage(userId: number, asked: string | null, mayRecord:
   const today = istDay(now);
   const day = asked && /^\d{4}-\d\d-\d\d$/.test(asked) ? asked : today;
   const picks = (await all<{ symbol: string }>("SELECT symbol FROM watchlist WHERE user_id = ? ORDER BY pos", userId)).map((r) => r.symbol);
-  if (day === today && picks.length && mayRecord)
+  if (day === today && picks.length && mayRecord && mayCheck(userId, now))
     await record(userId, picks, now, day).catch((e) => console.error("Member alerts:", e instanceof Error ? e.message : e));
   const [alerts, days] = await Promise.all([
-    all<MemberAlert>("SELECT id, at, symbol, kind, side, text, detail, result FROM member_alerts WHERE user_id = ? AND day = ? ORDER BY id DESC LIMIT 400", userId, day),
+    all<MemberAlert>("SELECT id, at, symbol, kind, side, text, detail, result FROM member_alerts WHERE user_id = ? AND day = ? ORDER BY id DESC LIMIT ?", userId, day, DAY_READ),
     all<AlertDay>(
       `SELECT day, COUNT(*)::int alerts, COUNT(*) FILTER (WHERE result = 'held')::int held, COUNT(*) FILTER (WHERE result = 'broke')::int broke
        FROM member_alerts WHERE user_id = ? GROUP BY day ORDER BY day DESC LIMIT 31`, userId,

@@ -21,7 +21,7 @@ const SECTIONS: Section[] = [
 export default function Page() {
   return (
     <>
-      <Doc eyebrow="Legal" title="Cookie policy" intro="Which cookies we use and how to change your choice." sections={SECTIONS} note={`Last updated ${SITE.legalUpdated}`} />
+      <Doc eyebrow="Legal" title="Cookie policy" intro="Which cookies we use and how to change your choice." sections={SECTIONS} note={`Last updated ${SITE.cookiesUpdated}`} />
       <p className="mx-auto max-w-3xl px-6 pb-16 text-sm"><CookieSettingsLink className="font-semibold text-accent underline underline-offset-4" /></p>
     </>
   );

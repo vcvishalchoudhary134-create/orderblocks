@@ -36,7 +36,7 @@ export default function Feedback({ className, text = "", label = "Suggest a feat
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen(true)} className={className}>
+      <button onClick={() => setOpen(true)} aria-label={label} className={className}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
           <path d={KINDS.find((k) => k[0] === start)![2]} />
         </svg>
@@ -44,6 +44,16 @@ export default function Feedback({ className, text = "", label = "Suggest a feat
       </button>
       {open && <FeedbackForm start={start} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+// The button in a page's header. On phones only its icon shows.
+export function SuggestButton() {
+  return (
+    <Feedback
+      className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 [&_svg]:size-4"
+      text="max-sm:hidden"
+    />
   );
 }
 

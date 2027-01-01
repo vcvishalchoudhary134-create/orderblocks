@@ -3,6 +3,9 @@ import { SITE, type Section } from "./site";
 type Doc = { title: string; intro: string; sections: Section[] };
 const { name, business, city, email, grievanceOfficer, refundDays } = SITE;
 
+// The same line on every standard page: another company has a similar name.
+const INDEPENDENT: Section = ["Independent service", `${name} (orderblocks.in) is an independent service. It is not connected with, owned by or endorsed by order-block.com.`];
+
 // Drafts: have a lawyer check these before taking payments.
 
 export const DISCLAIMER: Doc = {
@@ -15,6 +18,7 @@ export const DISCLAIMER: Doc = {
     ["Prices and accuracy", "Prices can be late, missing or wrong. Check the price with your broker before you act on anything you see here."],
     ["Past movement", "A zone that held before can fail the next time. A strong ranking describes what has already happened today, not what happens next."],
     ["Your responsibility", "You decide your own trades and you carry the result. We do not place orders or connect to your trading account."],
+    INDEPENDENT,
   ],
 };
 
@@ -29,6 +33,7 @@ export const DISCLOSURES: Doc = {
     ["Conflicts of interest", `People who work on ${name} may hold or trade the stocks shown. This does not change any ranking.`],
     ["Reviews", "Reviews are written by account holders. We choose which ones to publish and do not change their words."],
     ["Contact", `Questions about these disclosures: ${email}.`],
+    INDEPENDENT,
   ],
 };
 
@@ -44,6 +49,7 @@ export const PRIVACY: Doc = {
     ["Sharing", "We do not sell personal data. Our hosting and database provider (Supabase) stores it for us so the site can run, and sends the sign-up and password emails."],
     ["Your rights", "You can ask what we hold about you, and ask us to correct or delete it. We may have to keep payment records for tax law."],
     ["Grievance officer", `${grievanceOfficer}, ${email}.`],
+    INDEPENDENT,
   ],
 };
 
@@ -62,6 +68,7 @@ export const TERMS: Doc = {
     ["Changes", "We may update these terms. The date at the top shows the latest version."],
     ["Law and disputes", `Indian law applies, and the courts of ${city} have jurisdiction.`],
     ["Contact", `${grievanceOfficer}, ${email}.`],
+    INDEPENDENT,
   ],
 };
 

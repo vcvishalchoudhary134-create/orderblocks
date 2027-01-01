@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { Row, Scan } from "@/lib/feed";
 import { AT_ZONE, distance, distanceLabel, percent, price } from "@/lib/format";
 import { closedWait } from "@/lib/poll";
-import Feedback from "./Feedback";
+import { SuggestButton } from "./Feedback";
 import { sectorsOf } from "./Flow";
 import { CandleLoader, RotatingQuote } from "./Quotes";
 import StockDialog from "./StockDialog";
@@ -86,10 +86,7 @@ export default function Home({ name, premium, guides }: { name: string; premium:
         <h1 suppressHydrationWarning className="text-2xl font-bold tracking-tight">{greeting()}, {name.split(" ")[0]}</h1>
         <span suppressHydrationWarning className="text-sm text-muted">{date}</span>
         <span className="ml-auto flex items-center gap-3">
-          <Feedback
-            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 [&_svg]:size-4"
-            text="max-sm:hidden"
-          />
+          <SuggestButton />
           <Clock />
           {!scan && <span className="skeleton h-6 w-28 rounded-full" aria-hidden />}
           {scan && (

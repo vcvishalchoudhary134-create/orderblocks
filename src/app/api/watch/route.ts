@@ -1,14 +1,17 @@
 import { currentUser, hasFullAccess } from "@/lib/auth";
 import { STARTER } from "@/lib/starter";
 import { all, get, run } from "@/lib/db";
+import { limiter } from "@/lib/allow";
 import { INSTRUMENTS } from "@/lib/universe";
 
 const LIMIT = 30;
+const mayChange = limiter(60, 60_000);
 
 // Adds the stock to the user's watchlist, or removes it if it is already there. Returns the new list.
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first" }, { status: 401 });
+  if (!mayChange(user.id)) return Response.json({ error: "Too many changes at once. Wait a minute." }, { status: 429 });
   const symbol = String((await request.json().catch(() => ({}))).symbol ?? "");
   if (!INSTRUMENTS.some((i) => i.symbol === symbol)) return Response.json({ error: "Unknown stock" }, { status: 400 });
   const removed = (await run("DELETE FROM watchlist WHERE user_id = ? AND symbol = ?", user.id, symbol)).changes;
