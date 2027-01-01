@@ -126,7 +126,7 @@ export const POST_MORE: Record<string, PostMore> = {
       ["Do order blocks work on every timeframe?", "They can be drawn on any timeframe. OrderBlocks uses 5 and 15 minute candles for intraday reading."],
       ["Does price always react at an order block?", "No. Price often goes straight through. A zone is a place to watch, not a promise."],
     ],
-    related: ["/blog/how-to-read-the-chart", "/blog/the-first-return-to-a-zone", "/how-it-works", "/order-block-charts"],
+    related: ["/blog/how-to-read-the-chart", "/articles/order-block-trading-strategy", "/articles/order-block-trading-in-hindi", "/blog/the-first-return-to-a-zone", "/how-it-works", "/order-block-charts"],
   },
   "how-to-read-the-chart": {
     takeaways: ["The labelled zones are the nearest ones below and above price.", "Fresh means untouched; tested means price has been back once.", "Dashed lines are old highs and lows where stop orders gather."],

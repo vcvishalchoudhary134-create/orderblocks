@@ -5,7 +5,7 @@ import Doc from "@/components/Doc";
 import { PageEnd } from "@/components/PageParts";
 import ZoneDiagram from "@/components/ZoneDiagram";
 import { POSTS, POST_MORE } from "@/content/posts";
-import { SITE, siteUrl, SHARE } from "@/content/site";
+import { anchor, pageTitle, SITE, siteUrl, SHARE } from "@/content/site";
 
 export const generateStaticParams = () => POSTS.map(({ slug }) => ({ slug }));
 export const dynamicParams = false;
@@ -16,11 +16,9 @@ const CHECKED = "2026-12-10";
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const post = POSTS.find((p) => p.slug === slug);
-  const title = `${post?.seoTitle ?? post?.title} | OrderBlocks`;
+  const title = pageTitle(post?.seoTitle ?? post?.title ?? "");
   return { title, description: post?.description, alternates: { canonical: `/blog/${slug}` }, openGraph: { ...SHARE, title, description: post?.description, url: `/blog/${slug}`, type: "article" } };
 }
-
-const anchor = (heading: string) => heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export default async function Page({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;

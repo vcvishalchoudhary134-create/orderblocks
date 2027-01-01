@@ -41,11 +41,11 @@ const SECTOR_NOTE: Record<string, string> = {
 const LIST = names as Record<string, string[]>;
 
 // "ENVIRO INFRA ENGINEERS L" -> "Enviro Infra Engineers"; proper names are kept as they are.
-function companyName(symbol: string) {
+export function companyName(symbol: string) {
   const raw = LIST[symbol]?.[1]?.trim();
   if (!raw) return symbol;
   if (raw !== raw.toUpperCase()) return raw;
-  return raw.replace(/\s+(L|LT|LTD|LIMITED)\.?$/, "").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  return raw.replace(/\s+(L|LT|LTD|LIMITED)\.?$/, "").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/'S\b/g, "'s");
 }
 
 export const stockSlug = (symbol: string) =>
@@ -60,6 +60,7 @@ function article(symbol: string, sector: string): Article {
   return {
     slug: stockSlug(symbol),
     title: `${symbol} order blocks: supply and demand zones for ${name}`,
+    seoTitle: `${symbol} Order Blocks: Demand and Supply Zones`,
     description: `How OrderBlocks draws order block zones and liquidity levels for ${name} (NSE: ${symbol}) on 5 and 15 minute charts, and how to read it alongside the ${sector} ${fno ? "sector" : "group"}.`,
     topic: "Stocks",
     date: DATE,

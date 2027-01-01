@@ -4,7 +4,7 @@ import { Cards, PageEnd } from "@/components/PageParts";
 import { POSTS } from "@/content/posts";
 import { SITE, STOCK_COUNT, type Section, SHARE } from "@/content/site";
 
-const title = "About OrderBlocks: an NSE F&O Order Block Scanner | OrderBlocks";
+const title = "About OrderBlocks: NSE F&O Order Block Scanner";
 const description = `Why ${SITE.name} exists, who it is for, the principles behind it and our regulatory position. Analysis only: no tips, no advice, no orders.`;
 
 export const metadata: Metadata = { title, description, alternates: { canonical: "/about" }, openGraph: { ...SHARE, title, description, url: "/about" } };

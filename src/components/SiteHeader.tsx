@@ -11,7 +11,7 @@ const MENUS: { label: string; wide?: boolean; items: Item[] }[] = [
   {
     label: "Features",
     items: [
-      { label: "Live scanner", href: "/scanner", text: "All 218 F&O stocks on one screen", icon: "M4 19V9M9 19V5M14 19v-7M19 19V8" },
+      { label: "Live scanner", href: "/scanner", text: "Every F&O stock on one screen", icon: "M4 19V9M9 19V5M14 19v-7M19 19V8" },
       { label: "Order block charts", href: "/order-block-charts", text: "Demand and supply zones drawn on every chart", icon: "M4 19h16M7 15V9m5 6V5m5 10v-4" },
       { label: "Strength board", href: "/strength-board", text: "The 20 strongest stocks on each side", icon: "M4 6h16M4 12h10M4 18h6" },
       { label: "Market map", href: "/market-map", text: "Every stock's path since the open", icon: "M3 17l5-6 4 3 8-9" },

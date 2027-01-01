@@ -10,8 +10,39 @@ const DATE = "2026-12-10";
 
 export const MORE: Article[] = [
   {
+    slug: "order-block-trading-strategy",
+    title: "Order block trading strategy: a plan you can write down",
+    seoTitle: "Order Block Trading Strategy: Steps and Example",
+    description: "An order block trading strategy explained step by step: market, zone, entry, stop-loss, position size and when to skip. With an example in numbers. Education only.",
+    topic: "Process",
+    date: "2027-01-01",
+    takeaways: [
+      "A strategy is a set of rules written before the trade, not a pattern on a chart.",
+      "The zone gives two things: where to look, and the price that proves you wrong.",
+      "Test the same rules on at least 20 to 30 trades before you judge them.",
+    ],
+    sections: [
+      ["What an order block strategy is", "An order block is the last opposite candle before a strong move. Its high and low make a zone. An order block trading strategy is a fixed set of rules for what you do when price comes back to such a zone, and what you do when the zone fails.", "This page describes how traders commonly build those rules. It is education, not a recommendation, and no version of it is proven to make money."],
+      ["Step 1: read the market first", "Count how many stocks are up and how many are down, and see which sectors lead. Many traders look only at demand zones on a broadly rising day and only at supply zones on a broadly falling one. On a mixed day, they wait."],
+      ["Step 2: choose the zone", "Look for a zone that price has not come back to yet, made by a move that is large for that stock and that closed beyond an earlier swing. Check the 15-minute chart too. A zone that shows on both 5 and 15 minutes came from a bigger move."],
+      ["Step 3: decide what counts as an entry", "There are two common ways. Some place an order at the near edge of the zone: a better price, but no sign yet that the zone is holding. Others wait for a candle to touch the zone and close back outside it: more evidence, but a worse price, and some moves leave without you. Pick one and keep to it, or you cannot judge your results."],
+      ["Step 4: set the stop-loss and the target", "The idea fails when a candle closes through the far side of the zone, so many traders put the stop-loss a little beyond it. For the target, a common choice is the next zone or untouched high or low in the direction of the trade. If that is closer than the stop-loss, many skip the trade."],
+      ["Step 5: work out the quantity", "Decide the rupees you are willing to lose first. Divide that by the distance between entry and stop-loss. The result is the quantity. If one F&O lot is bigger than that, the trade is too big for you."],
+      ["An example with numbers", "These numbers are made up. A stock has a demand zone from ₹499 to ₹502, and the next untouched high is at ₹514. A trader who waits for confirmation enters at ₹503, with the stop-loss at ₹498. The risk is ₹5 a share, and the distance to the target is ₹11, a little over twice the risk.", "If the trader accepts a loss of ₹1,000, the quantity is 1,000 ÷ 5 = 200 shares. If price hits the stop-loss, the loss is about ₹1,000 plus charges, and it can be more if price jumps past it."],
+      ["When to skip", "Skip when price is in the middle, far from any zone. Skip when the zone has been touched many times. Be careful just before company results or big news, when price can jump straight through. And when you have reached the day's loss limit, stop."],
+      ["How to test your rules", "Go through old charts and write down every trade your rules would have taken, including the losers. Then record live trades in a journal with the same setup name. After 20 to 30 trades, compare the average win with the average loss, after charges. That tells you more than any single good day."],
+    ],
+    faq: [
+      ["Which timeframe is best for order block trading?", "No timeframe is proven best. Intraday traders often read 15 minutes for the zone and 5 minutes for the entry."],
+      ["Does this strategy work on NIFTY and BANKNIFTY?", "The zones are drawn the same way on an index chart. Options on the index also lose value with time, so a correct zone can still lose money."],
+      ["What is the win rate of order blocks?", "It depends on the stock, the day and the exact rules, so be careful with any fixed number you read. Test your own rules and count."],
+      ["Can OrderBlocks place these trades for me?", "No. It draws the zones and ranks the stocks. It never connects to your trading account or tells you what to buy."],
+    ],
+    related: ["/blog/what-is-an-order-block", "/articles/where-traders-place-stop-loss-around-zones", "/articles/common-order-block-mistakes", "/blog/position-size-and-journal", "/articles/order-block-trading-in-hindi", "/scanner"],
+  },
+  {
     slug: "best-order-block-scanners-for-nse",
-    title: "Best order block scanners for NSE F&O stocks (2026)",
+    title: "Best order block scanners and screeners for NSE F&O stocks",
     description: "The tools Indian traders use to find order block and supply and demand zones on NSE F&O stocks, compared: what each does well and which fits which trader.",
     topic: "Comparisons",
     date: DATE,
@@ -114,7 +145,8 @@ export const MORE: Article[] = [
   },
   {
     slug: "best-tools-for-fno-traders-india",
-    title: "Tools Indian F&O traders use in 2026: scanner, charts, options and journal",
+    title: "Tools Indian F&O traders use: scanner, charts, options and journal",
+    seoTitle: "Best Tools for F&O Traders in India",
     description: "The kinds of tools an Indian F&O trader needs, from scanning and charting to options analysis and a journal, with examples of each and where OrderBlocks fits.",
     topic: "Comparisons",
     date: DATE,
@@ -165,6 +197,7 @@ export const MORE: Article[] = [
   {
     slug: "fair-value-gap-vs-order-block",
     title: "Fair value gap vs order block: two ways to mark the same move",
+    seoTitle: "Fair Value Gap (FVG) vs Order Block: The Difference",
     description: "What a fair value gap (FVG) is, how it differs from an order block, and why both often point at the same area after a strong move.",
     topic: "Concepts",
     date: DATE,
@@ -189,6 +222,7 @@ export const MORE: Article[] = [
   {
     slug: "break-of-structure-explained",
     title: "Break of structure and change of character, explained plainly",
+    seoTitle: "Break of Structure (BOS) and CHoCH Explained",
     description: "What break of structure (BOS) and change of character (CHoCH) mean, how they relate to swing highs and lows, and why OrderBlocks needs one before drawing a zone.",
     topic: "Concepts",
     date: DATE,
@@ -213,6 +247,7 @@ export const MORE: Article[] = [
   {
     slug: "smart-money-concepts-explained-plainly",
     title: "Smart money concepts (SMC) explained plainly, without the hype",
+    seoTitle: "Smart Money Concepts (SMC) Explained Plainly",
     description: "Order blocks, liquidity, fair value gaps and break of structure: what smart money concepts describe, what a chart can and cannot show, and how to test them yourself.",
     topic: "Concepts",
     date: DATE,

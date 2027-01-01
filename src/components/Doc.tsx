@@ -1,4 +1,4 @@
-import type { Section } from "@/content/site";
+import { anchor, type Section } from "@/content/site";
 
 export default function Doc({ eyebrow, title, intro, note, sections, anchors, children }: {
   eyebrow?: string;
@@ -18,7 +18,7 @@ export default function Doc({ eyebrow, title, intro, note, sections, anchors, ch
       {note && <p className="mt-2 text-sm text-muted">{note}</p>}
       {children}
       {sections.map(([heading, ...paragraphs]) => (
-        <section key={heading} id={anchors ? heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : undefined} className="mt-10 scroll-mt-28 border-t border-white/10 pt-8">
+        <section key={heading} id={anchors ? anchor(heading) : undefined} className="mt-10 scroll-mt-28 border-t border-white/10 pt-8">
           <h2 className="text-2xl font-semibold">{heading}</h2>
           {paragraphs.map((p) => <p key={p} className="mt-2 text-lg leading-relaxed text-ink/90">{p}</p>)}
         </section>

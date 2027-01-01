@@ -8,9 +8,10 @@ const PAGES = ["", "/scanner", "/order-block-charts", "/strength-board", "/marke
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    ...[...PAGES, ...POSTS.map((p) => `/blog/${p.slug}`)].map((path) => ({ url: siteUrl + path })),
+    ...PAGES.map((path) => ({ url: siteUrl + path })),
+    ...POSTS.map((p) => ({ url: `${siteUrl}/blog/${p.slug}`, ...(p.updated && { lastModified: p.updated }) })),
     // Articles carry their own date, so search engines can tell when one changes.
-    ...allArticles().map((a) => ({ url: `${siteUrl}/articles/${a.slug}`, lastModified: a.date })),
+    ...allArticles().map((a) => ({ url: `${siteUrl}/articles/${a.slug}`, lastModified: a.updated ?? a.date })),
     ...Array.from({ length: pageCount() - 1 }, (_, i) => ({ url: `${siteUrl}/articles/page/${i + 2}` })),
   ];
 }

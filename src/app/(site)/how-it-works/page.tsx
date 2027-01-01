@@ -4,7 +4,7 @@ import { Cards, PageEnd } from "@/components/PageParts";
 import ZoneDiagram from "@/components/ZoneDiagram";
 import { STOCK_COUNT, SHARE } from "@/content/site";
 
-const title = "How an Order Block Zone Is Found: The Exact Rules | OrderBlocks";
+const title = "How to Find an Order Block: The Exact Rules | OrderBlocks";
 const description = `How OrderBlocks finds order block (supply and demand) zones and ranks the strongest of ${STOCK_COUNT} NSE F&O stocks: the written rules behind every zone, liquidity level and strength score.`;
 
 export const metadata: Metadata = {

@@ -92,7 +92,7 @@ export const FEATURE_PAGES: Feature[] = [
   {
     slug: "strength-board",
     menu: "Strength board",
-    seoTitle: "Strongest F&O Stocks Today: Intraday Strength Board | OrderBlocks",
+    seoTitle: "Strongest F&O Stocks Today for Intraday | OrderBlocks",
     description: `The strongest intraday F&O stocks today on each side: the top 20 bullish and top 20 bearish of ${STOCK_COUNT} NSE stocks, ranked by a one-directional strength score, with volume at each price.`,
     eyebrow: "Find the leaders",
     title: "Strongest intraday F&O stocks today",
@@ -122,7 +122,7 @@ export const FEATURE_PAGES: Feature[] = [
   {
     slug: "market-map",
     menu: "Market map",
-    seoTitle: "F&O Market Map: Sector Strength and Market Breadth Today | OrderBlocks",
+    seoTitle: "NSE Market Breadth Today and Sector Strength | OrderBlocks",
     description: "See the whole NSE F&O market at once: every stock's path since the open, how many are up against down, and which sectors are leading or lagging today.",
     eyebrow: "Read the market",
     title: "F&O market map: sectors and breadth today",
@@ -152,7 +152,7 @@ export const FEATURE_PAGES: Feature[] = [
   {
     slug: "trading-journal",
     menu: "Trading journal",
-    seoTitle: "Trading Journal for Indian Traders, with P&L Calendar | OrderBlocks",
+    seoTitle: "Trading Journal India: F&O and P&L Calendar | OrderBlocks",
     description: "A trading journal for F&O traders in India: log trades, see net P&L after charges, a profit calendar, daily checklist, psychology notes, risk calculator and weekly review. Syncs across devices.",
     eyebrow: "Trading journal",
     title: "Trading journal for Indian F&O traders",

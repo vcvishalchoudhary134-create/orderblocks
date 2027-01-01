@@ -1,27 +1,50 @@
+import { HINDI } from "./articles-hindi";
 import { MORE } from "./articles-more";
 import type { LinkHref } from "./links";
-import type { Section } from "./site";
-import { stockArticles } from "./stock-articles";
+import { INSTRUMENTS, NON_FNO } from "@/lib/universe";
+import { STOCK_COUNT, type Section } from "./site";
+import { companyName, stockArticles } from "./stock-articles";
 
 // Longer blog articles. Guides teach one idea each; articles go deeper into a topic.
 // Education only: no tips, no buy or sell calls, no promised results.
 export type Article = {
   slug: string;
   title: string;
+  // The <title>, where it should be shorter than the heading or use the words people search for.
+  seoTitle?: string;
+  // Set for an article that is not in English.
+  lang?: "hi";
   description: string;
   topic: string;
   // ISO date it was published.
   date: string;
+  // ISO date of the last real change.
+  updated?: string;
   takeaways: string[];
   sections: Section[];
   faq: [string, string][];
   related: LinkHref[];
 };
 
+const SECTOR_NAMES: Record<string, string> = { "Capital Mkts": "Capital markets", "Cap Goods": "Capital goods", "Auto Anc": "Auto parts", PSU: "Railways" };
+
+// Every F&O stock we scan, grouped by sector: "Banks (12): HDFCBANK (HDFC Bank), ...".
+function stocksBySector(): string[] {
+  const groups = new Map<string, string[]>();
+  for (const { symbol, sector: short, index } of INSTRUMENTS) {
+    if (index || short === NON_FNO) continue;
+    const sector = SECTOR_NAMES[short] ?? short;
+    const name = companyName(symbol);
+    groups.set(sector, [...(groups.get(sector) ?? []), name.toUpperCase() === symbol ? symbol : `${symbol} (${name})`]);
+  }
+  return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([sector, list]) => `${sector} (${list.length}): ${list.sort().join(", ")}.`);
+}
+
 const CORE: Article[] = [
   {
     slug: "order-block-vs-supply-and-demand-zone",
     title: "Order block vs supply and demand zone: what is the difference?",
+    seoTitle: "Order Block vs Supply and Demand Zone: The Difference",
     description: "Order blocks and supply and demand zones are often used as if they mean the same thing. Here is how they differ, where they overlap and how each is drawn.",
     topic: "Concepts",
     date: "2026-12-10",
@@ -46,19 +69,23 @@ const CORE: Article[] = [
   },
   {
     slug: "liquidity-sweep-explained",
-    title: "Liquidity sweep explained: why price runs past highs and lows",
-    description: "What a liquidity sweep is, why price often pokes past an old high or low and then turns, and how to read one without guessing.",
+    title: "Liquidity sweep meaning: why price runs past highs and lows",
+    seoTitle: "Liquidity Sweep Meaning, With Example",
+    description: "Liquidity sweep meaning in trading: price runs past an old high or low, triggers the stops there and closes back. With an example and how to tell it from a breakout.",
     topic: "Concepts",
     date: "2026-12-10",
+    updated: "2027-01-01",
     takeaways: [
       "Stop-losses and breakout orders gather just past obvious highs and lows.",
       "A sweep is a move past that level that closes back inside.",
       "Wait for the candle close: a wick past a level is not a breakout.",
     ],
     sections: [
+      ["Liquidity sweep meaning", "A liquidity sweep is when price moves past an old high or low, sets off the stop-loss and breakout orders waiting there, and then closes back on the side it came from. \"Liquidity\" here means those waiting orders. \"Sweep\" means they were used up in one quick move."],
       ["Where the orders sit", "Ask where most traders put a stop-loss on a long trade: just under the recent low. Breakout sellers put their entries in the same place. The result is a cluster of sell orders a little below every obvious low, and a cluster of buy orders a little above every obvious high."],
       ["What happens when price gets there", "When price touches the level, those orders fire together. A wave of selling below a low, or buying above a high, can push price further very quickly for a moment. Once the orders are used up, there may be nobody left to keep pushing."],
       ["What a sweep looks like", "One or two candles push past the level, often with a long wick, then the candle closes back on the original side. The level was taken but not kept. On OrderBlocks, the dashed lines on each chart are the highs and lows that have not been taken yet."],
+      ["An example with numbers", "These numbers are made up to show the idea. A stock made a low of ₹250 in the morning. Later it falls to ₹248.60, where many stop-losses are triggered, and the same 5-minute candle closes at ₹251. Price broke ₹250 but did not stay below it: a sweep of the low.", "If that candle had closed at ₹248.60 and the next ones had stayed under ₹250, it would have been a breakdown, not a sweep."],
       ["Sweep or real breakout?", "The difference only shows after the candle closes. If price closes beyond the level and the next candles stay there, it was a breakout. If it closes back inside, it was a sweep. Reading it before the close is guessing."],
       ["Sweeps near a zone", "A sweep of an old low that happens just above a demand zone is one of the patterns traders watch most, because both ideas point at the same area. It is still only a description of what price did."],
     ],
@@ -67,7 +94,7 @@ const CORE: Article[] = [
       ["Which timeframe shows sweeps best?", "They appear on every timeframe. On 5 minute candles they are frequent and small; on 15 minutes they are rarer and usually more meaningful."],
       ["Does OrderBlocks mark sweeps?", "It draws the untaken highs and lows as dashed lines, so you can see when price runs past one and comes back."],
     ],
-    related: ["/blog/what-liquidity-means", "/how-it-works", "/order-block-charts", "/articles/order-block-vs-supply-and-demand-zone"],
+    related: ["/blog/what-liquidity-means", "/articles/liquidity-sweep-in-hindi", "/articles/order-block-trading-strategy", "/order-block-charts", "/articles/order-block-vs-supply-and-demand-zone"],
   },
   {
     slug: "shortlist-intraday-fno-stocks",
@@ -97,16 +124,19 @@ const CORE: Article[] = [
   },
   {
     slug: "nse-fno-stock-list-explained",
-    title: "The NSE F&O stock list: what it is and why it matters",
-    description: "Why only some NSE stocks have futures and options, how the list changes, and what being in the F&O segment means for intraday traders.",
+    title: "NSE F&O stocks list: every stock, by sector",
+    seoTitle: `NSE F&O Stocks List: All ${STOCK_COUNT} Stocks by Sector`,
+    description: `The NSE F&O stocks list with all ${STOCK_COUNT} stocks we scan, symbol and company name, grouped by sector. Plus how stocks get on the list and why it changes.`,
     topic: "Market basics",
     date: "2026-12-10",
+    updated: "2027-01-01",
     takeaways: [
       "Only stocks that meet SEBI's size and liquidity criteria get futures and options.",
       "NSE reviews the list and adds or removes stocks over time.",
       "F&O stocks are usually the most traded, which is why scanners focus on them.",
     ],
     sections: [
+      [`All ${STOCK_COUNT} F&O stocks by sector`, "These are the stocks with futures and options that OrderBlocks scans. The sector groups are ours. NSE adds and removes stocks during the year, so check its website before you trade a contract.", ...stocksBySector()],
       ["What the F&O segment is", "The futures and options (F&O) segment lets traders buy and sell contracts on a stock instead of the stock itself. On NSE, only a selected group of stocks, a little over 200, has these contracts, along with indices such as NIFTY and BANKNIFTY."],
       ["How stocks get on the list", "SEBI sets eligibility criteria based on a stock's size, how much it trades and how easily large orders can be filled. NSE applies them and publishes circulars when stocks are added or removed. The criteria are revised from time to time, so the list changes."],
       ["Why it matters for intraday traders", "Stocks in the F&O segment are usually among the most liquid on the exchange: tighter spreads, more volume and more participants. Their moves are watched by many traders at once, which is one reason zones on these stocks are widely followed."],
@@ -206,7 +236,7 @@ export const readMins = (a: Pick<Article, "sections">) => Math.max(2, Math.round
 export const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
 // Written articles, newest and most useful first.
-export const ARTICLES: Article[] = [...MORE, ...CORE];
+export const ARTICLES: Article[] = [...MORE, ...HINDI, ...CORE];
 
 // Written articles first, then one per scanned stock. This is the blog, page by page.
 export const allArticles = (): Article[] => [...ARTICLES, ...stockArticles()];

@@ -385,3 +385,7 @@ body::before {
   --text-2xl: 1.25rem;
   font-size: var(--text-sm);
 }
+
+/* Hindi: letter spacing breaks the line that joins the letters, and the marks above and below need taller lines. */
+:lang(hi) :is(h1, h2, p) { letter-spacing: normal; }
+:lang(hi) h1 { line-height: 1.3; }

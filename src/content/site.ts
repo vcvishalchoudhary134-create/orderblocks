@@ -29,6 +29,12 @@ export const SOCIAL = {
   linkedin: process.env.SOCIAL_LINKEDIN || "",
 };
 
+// The <title> of a page: with our name when both fit in what Google shows (about 60 characters), else without.
+export const pageTitle = (title: string) => (title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title);
+
+// A section's id, from its heading in any language.
+export const anchor = (heading: string) => heading.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+
 export type Section = [heading: string, ...paragraphs: string[]];
 
 // A page that sets its own openGraph loses the layout's, including the share image, so each one starts from this.

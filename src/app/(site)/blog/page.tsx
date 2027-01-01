@@ -5,7 +5,7 @@ import { TradingDay } from "@/components/MoreSections";
 import { PageEnd } from "@/components/PageParts";
 import { POSTS } from "@/content/posts";
 
-const title = "Order Block Guides: Zones, Liquidity and a Daily Routine | OrderBlocks";
+const title = "Order Block Trading Guides for NSE Stocks | OrderBlocks";
 const description = "Free guides to order blocks, supply and demand zones, liquidity and a simple routine for reading NSE F&O stocks. Plain language, no tips.";
 
 export const metadata: Metadata = { title, description, alternates: { canonical: "/blog" }, openGraph: { ...SHARE, title, description, url: "/blog" } };
