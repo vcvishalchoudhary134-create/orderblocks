@@ -29,7 +29,8 @@ console.log(`Saved ${stocks.size} F&O stocks.`);
 
 // Upstox's id for each stock's cash market, which its candle and quote APIs need.
 const keys: Record<string, string> = { NIFTY: "NSE_INDEX|Nifty 50", BANKNIFTY: "NSE_INDEX|Nifty Bank" };
-for (const c of all) if (c.segment === "NSE_EQ" && (stocks.has(c.trading_symbol) || EXTRA_STOCKS.includes(c.trading_symbol))) keys[c.trading_symbol] = c.instrument_key;
+// Only the share itself (series EQ or BE): a company can have bonds listed under the same symbol.
+for (const c of all) if (c.segment === "NSE_EQ" && (c.instrument_type === "EQ" || c.instrument_type === "BE") && (stocks.has(c.trading_symbol) || EXTRA_STOCKS.includes(c.trading_symbol))) keys[c.trading_symbol] = c.instrument_key;
 const missing = [...stocks, ...EXTRA_STOCKS].filter((s) => !keys[s]);
 if (missing.length) console.warn(`No cash-market key for: ${missing.join(", ")}`);
 writeFileSync("src/lib/upstox-keys.json", JSON.stringify(keys, null, 1) + "\n");
