@@ -96,10 +96,10 @@ export default function AppBar({ user, children }: { user: User; children?: Reac
       <div className={`contents ${wide ? "md:flex md:min-h-0 md:flex-1 md:flex-col md:gap-1 md:overflow-y-auto md:pb-2 [scrollbar-width:thin]" : ""}`}>
         {links.map(([name, href]) => (
           <div key={href} className="contents">
-            <Link href={href} aria-current={path === href || (href !== "/app" && path.startsWith(`${href}/`)) || (href === "/app/guides" && path === "/app/growth") ? "page" : undefined} className={`${item} ${name === "Premium" ? "max-md:hidden" : ""} shrink-0`}>
+            <MenuLink href={href} aria-current={path === href || (href !== "/app" && path.startsWith(`${href}/`)) || (href === "/app/guides" && path === "/app/growth") ? "page" : undefined} className={`${item} ${name === "Premium" ? "max-md:hidden" : ""} shrink-0`}>
               <Icon name={name} /><span className={text}>{name}</span>
               {name === "Support" && support && <SupportCount open={support.open} unread={support.unread} />}
-            </Link>
+            </MenuLink>
           </div>
         ))}
       </div>
@@ -150,7 +150,7 @@ function UserMenu({ user, support }: { user: User; support: SupportSummary | nul
             <b className="block truncate">{user.name}</b>
             <span className="block truncate text-xs text-muted">{user.email}</span>
           </p>
-          <Link href="/app/account" role="menuitem" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2 text-muted hover:bg-line/60 hover:text-ink">
+          <Link prefetch={false} href="/app/account" role="menuitem" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2 text-muted hover:bg-line/60 hover:text-ink">
             <Icon name="Account" /> Account
           </Link>
           <Feedback className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-muted hover:bg-line/60 hover:text-ink md:hidden [&_svg]:size-[22px]" />
@@ -278,6 +278,13 @@ function Bell({ support }: { support: SupportSummary | null }) {
       )}
     </div>
   );
+}
+
+// The next page is loaded ahead only once the pointer is on its link. Loading every page of the menu on every visit
+// was several server calls a page.
+function MenuLink(props: React.ComponentProps<typeof Link>) {
+  const [near, setNear] = useState(false);
+  return <Link {...props} prefetch={near ? null : false} onMouseEnter={() => setNear(true)} />;
 }
 
 function Icon({ name }: { name: keyof typeof ICONS }) {

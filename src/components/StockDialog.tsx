@@ -10,7 +10,8 @@ import Chart from "./Chart";
 // The live server itself gets new prices every 30 seconds, so asking more often only repeats the same answer.
 const LIVE_EVERY = 10_000;
 
-// `version` changes after every scan, so an open chart follows new prices.
+// `version` changes after every scan. While the market is open the chart does not load again for it: the live candle
+// below keeps the price fresh, and the candles and zones are loaded again when a new 5-minute candle starts.
 export default function StockDialog({ symbol, row, version, open, watched, onWatch, onClose }: {
   symbol: string;
   // The stock's scan row, for its sector and side.
@@ -29,6 +30,11 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
   // Starter: the stock is past today's own picks. Holds the reason shown with the upgrade link.
   const [locked, setLocked] = useState<string | null>(null);
 
+  // Goes up with each new 5-minute candle.
+  const [round, setRound] = useState(0);
+  // A chart that could not be loaded is tried again after the next scan.
+  const loaded = open && (!failed || locked) ? null : version;
+
   useEffect(() => ref.current?.showModal(), []);
   useEffect(() => {
     const abort = new AbortController();
@@ -42,7 +48,7 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
         if (!abort.signal.aborted) setFailed(true);
       });
     return () => abort.abort();
-  }, [symbol, tf, version]);
+  }, [symbol, tf, round, loaded]);
 
   // While the market is open, the forming candle is fetched every 10 seconds and merged into the chart's last bar;
   // not while the tab is hidden. (Every 3 seconds was most of the site's server calls.)
@@ -50,11 +56,18 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
   useEffect(() => {
     if (!open) return;
     let stopped = false;
+    let newest = 0;
     const tick = async () => {
       if (document.hidden) return;
       try {
         const res = await fetch(`/api/live?symbol=${encodeURIComponent(symbol)}`);
-        if (res.ok && !stopped) setLive(await res.json());
+        if (!res.ok || stopped) return;
+        const candle: Candle = await res.json();
+        // Another server can be a moment behind.
+        if (stopped || candle.t < newest) return;
+        if (newest && candle.t > newest) setRound((n) => n + 1);
+        newest = candle.t;
+        setLive(candle);
       } catch {}
     };
     const id = setInterval(tick, LIVE_EVERY);
