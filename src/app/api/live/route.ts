@@ -3,7 +3,7 @@ import { currentUser, hasFullAccess, isPaid } from "@/lib/auth";
 import { detail, ensureFresh, lookup, ready, scan } from "@/lib/feed";
 import { starterMayOpen } from "@/lib/starter";
 
-// The forming 5-minute candle of one stock, read from memory: an open chart asks for it every second.
+// The forming 5-minute candle of one stock, read from memory: an open chart asks for it every 10 seconds.
 // Loading prices after the answer takes about a minute at most; the host's own limit is 5.
 export const maxDuration = 120;
 

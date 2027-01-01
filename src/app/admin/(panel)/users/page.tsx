@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                 <div className="flex items-center justify-end gap-1.5">
                   <Link prefetch={false} href={`/admin/users/${u.id}`} className="btn-quiet text-xs">Open</Link>
                   {!u.blocked && <ViewAsButton id={u.id} name={u.name} />}
-                  <UserActions user={{ id: u.id, name: u.name, email: u.email, paid_until: u.paid_until, plus_until: u.plus_until, paid: u.payments > 0, admin: u.role === "admin" }} />
+                  <UserActions user={{ id: u.id, name: u.name, email: u.email, paid_until: u.paid_until, plus_until: u.plus_until, full_until: u.full_until, paid: u.payments > 0, admin: u.role === "admin" }} />
                 </div>
               </td>
             </tr>

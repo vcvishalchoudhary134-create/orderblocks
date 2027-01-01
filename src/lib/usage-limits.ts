@@ -23,7 +23,7 @@ export type UsageMeter = {
 
 export type UsageReport = { meters: UsageMeter[]; warnings: string[]; missing: string[]; errors: string[]; checkedAt: number };
 
-const HOUR = 3_600_000;
+const DAY = 86_400_000;
 const limitFrom = (value: string | undefined, fallback: number) => (Number(value) > 0 ? Number(value) : fallback);
 
 const ABOUT: Record<UsageMeter["key"], { label: string; unit: string; help: string }> = {
@@ -34,8 +34,8 @@ const ABOUT: Record<UsageMeter["key"], { label: string; unit: string; help: stri
 };
 
 export function meter(key: UsageMeter["key"], used: number, limit: number, start: number, end: number, now: number): UsageMeter {
-  // At least an hour, so the first minutes of a month do not give a wild pace.
-  const elapsed = Math.max(now - start, HOUR);
+  // At least a day: most use is in market hours, so the first morning alone would give a wild pace.
+  const elapsed = Math.max(now - start, DAY);
   const rate = used / elapsed;
   const runsOut = used >= limit ? now : rate > 0 ? now + (limit - used) / rate : Infinity;
   const monthly = key !== "dbSpace";

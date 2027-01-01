@@ -101,6 +101,9 @@ function candidates(c: Candle[], range = averageRange(c)): Candidate[] {
   return out;
 }
 
+// The average range of a candle at the end of the list: how far "one normal candle" is now.
+export const normalRange = (c: Candle[]) => (c.length ? averageRange(c).at(-1)! : 0);
+
 export function findZones(c: Candle[]): Zone[] {
   return candidates(c).flatMap(({ side, top, bottom, t, i }) => {
     const up = side === "demand";

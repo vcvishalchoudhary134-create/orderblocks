@@ -46,7 +46,7 @@ export default function Dashboard() {
   const rank = useSyncExternalStore(onRankChange, readRank, () => "score" as Rank);
 
   useEffect(() => {
-    // Every 20 s while the market is open. Once it closes, the last session stays on screen without asking the
+    // Every 30 s while the market is open (the server's prices are that old at most). Once it closes, the last session stays on screen without asking the
     // server again: a check every 10 min for the hour after the close (so the final candle arrives), then one at
     // the next open. Never while the tab is hidden; it catches up as soon as the tab is shown again.
     let timer: ReturnType<typeof setTimeout>;
@@ -54,7 +54,7 @@ export default function Dashboard() {
     const poll = async () => {
       clearTimeout(timer);
       if (document.hidden) return;
-      let wait = 20_000;
+      let wait = 30_000;
       try {
         const res = await fetch("/api/scan");
         if (res.status === 401) return router.push("/login");

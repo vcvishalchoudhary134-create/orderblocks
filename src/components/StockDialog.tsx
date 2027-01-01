@@ -7,7 +7,8 @@ import { clock, distance, distanceLabel, percent, price } from "@/lib/format";
 import Link from "next/link";
 import Chart from "./Chart";
 
-const LIVE_EVERY = 3000;
+// The live server itself gets new prices every 30 seconds, so asking more often only repeats the same answer.
+const LIVE_EVERY = 10_000;
 
 // `version` changes after every scan, so an open chart follows new prices.
 export default function StockDialog({ symbol, row, version, open, watched, onWatch, onClose }: {
@@ -15,7 +16,7 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
   // The stock's scan row, for its sector and side.
   row?: Row;
   version: unknown;
-  // Market open: the last candle then moves every second.
+  // Market open: the last candle then follows the price.
   open?: boolean;
   watched?: boolean;
   onWatch?: () => void;
@@ -43,8 +44,8 @@ export default function StockDialog({ symbol, row, version, open, watched, onWat
     return () => abort.abort();
   }, [symbol, tf, version]);
 
-  // While the market is open, the forming candle is fetched every 3 seconds and merged into the chart's last bar;
-  // not while the tab is hidden. (Every second cost most of the server time on Vercel's free plan.)
+  // While the market is open, the forming candle is fetched every 10 seconds and merged into the chart's last bar;
+  // not while the tab is hidden. (Every 3 seconds was most of the site's server calls.)
   const [live, setLive] = useState<Candle | null>(null);
   useEffect(() => {
     if (!open) return;

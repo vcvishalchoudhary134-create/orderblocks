@@ -4,8 +4,9 @@ import { useEffect } from "react";
 
 // Sends errors from the browser to /api/issues, so they show on the admin page with the server's.
 // At most 5 per page, and noise from browser extensions is left out.
+// WebViewJavascriptBridge: code that some phone apps add to pages opened inside them.
 // AbortError: a request cancelled on purpose (a popup closed, the page moved on), not a fault.
-const NOISE = /ResizeObserver loop|chrome-extension:|moz-extension:|^Script error\.?$|Load failed|Failed to fetch|NetworkError|AbortError|signal is aborted/i;
+const NOISE = /ResizeObserver loop|chrome-extension:|moz-extension:|^Script error\.?$|Load failed|Failed to fetch|NetworkError|AbortError|signal is aborted|WebViewJavascriptBridge/i;
 
 // A rejection that is not an Error (Razorpay, for one, rejects with plain objects): its message or its JSON,
 // instead of "[object Object]".

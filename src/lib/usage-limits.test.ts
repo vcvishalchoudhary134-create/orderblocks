@@ -14,6 +14,12 @@ test("a month's pace says where it ends and when it runs out", () => {
   assert.match(warningsFor([m])[0], /Server calls at 50%.*21 Dec/);
 });
 
+test("a busy first morning is not taken for the whole month", () => {
+  const m = meter("vercelRequests", 26_000, 1_000_000, start, end, start + 9 * 3_600_000);
+  assert.equal(m.projectedPercent, 81);
+  assert.equal(m.runsOutAt, null);
+});
+
 test("a slow pace does not run out or warn", () => {
   const m = meter("vercelRequests", 100_000, 1_000_000, start, end, start + 15 * DAY);
   assert.equal(m.runsOutAt, null);

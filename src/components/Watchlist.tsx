@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { Zone } from "@/lib/engine";
+import { desktopNotify } from "@/lib/desktop-notify";
 import type { Row } from "@/lib/feed";
 import { AT_ZONE, distance, distanceLabel, percent, price } from "@/lib/format";
 
@@ -52,8 +53,7 @@ export function useAlerts() {
     }
     if (!fresh.length || !alertsOn()) return;
     setAlerts((list) => [...fresh, ...list].slice(0, 4));
-    if ("Notification" in window && Notification.permission === "granted")
-      for (const a of fresh) new Notification(`${a.symbol} ${a.text}`, { tag: `${a.symbol}${a.text}` });
+    for (const a of fresh) desktopNotify(`${a.symbol} ${a.text}`, `${a.symbol}${a.text}`);
   }, []);
 
   const toggle = useCallback(() => {

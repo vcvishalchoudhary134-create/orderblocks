@@ -13,6 +13,7 @@ import { LogoMark } from "./LogoMark";
 const ICONS = {
   Home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
   Scanner: "M4 19V9M9 19V5M14 19v-7M19 19V8",
+  Alerts: "M13 3L5 14h6l-1 7 8-11h-6z",
   Journal: "M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2zM10 8h5M10 12h5",
   Guides: "M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zm0 0v13",
   Tools: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
@@ -31,7 +32,7 @@ const label = "whitespace-nowrap md:opacity-0 md:transition-opacity md:group-hov
 
 // A slim rail that opens on hover or keyboard focus. On phones, a bar along the bottom.
 // With children (a page's own menu), the rail stays open and the menu sits under the main links, as one sidebar.
-// The user's tickets, checked when the page changes and every minute while the tab is visible: the Support link and the bell use it.
+// The user's tickets, checked when the page changes and every 5 minutes while the tab is visible: the Support link and the bell use it.
 function useSupport() {
   const path = usePathname();
   const [summary, setSummary] = useState<SupportSummary | null>(null);
@@ -44,7 +45,7 @@ function useSupport() {
         .catch(() => {});
     void load();
     const visible = () => !document.hidden && void load();
-    const t = setInterval(visible, 60_000);
+    const t = setInterval(visible, 5 * 60_000);
     document.addEventListener("visibilitychange", visible);
     // A chat that was just read or answered asks for a fresh count.
     addEventListener("ob-support", load);
@@ -66,6 +67,8 @@ export default function AppBar({ user, children }: { user: User; children?: Reac
   const links: [keyof typeof ICONS, string][] = [
     ["Home", "/app/home"],
     ["Scanner", "/app"],
+    // Open to everyone, and locked there without Pro + Telegram.
+    ["Alerts", "/app/alerts"],
     ["Journal", "/app/journal"],
     ["Tools", "/app/toolkit"],
     ["Guides", "/app/guides"],

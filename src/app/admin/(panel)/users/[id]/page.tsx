@@ -5,6 +5,7 @@ import { ago, ahead, Block, Chip, Head, inr, isOnline, Kpis, Pager, param, Table
 import { onboardingOf, planOf } from "@/components/admin/user-bits";
 import { PLAN_STEP } from "@/lib/onboarding";
 import { outcome, pagesFor, paging, USER_PAYMENTS, userDetail } from "@/lib/admin-data";
+import UserActions from "@/components/admin/UserActions";
 import ViewAsButton from "@/components/admin/ViewAsButton";
 import { requireAdmin } from "@/lib/auth";
 import { eventCounts, eventsPage } from "@/lib/events";
@@ -45,7 +46,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="grid gap-x-6 xl:grid-cols-2">
         <Block title="Plan and access">
           <div className="flex flex-wrap items-center gap-2 text-sm">{planOf(u)} {onboardingOf(u)}{!u.blocked && <span className="ml-auto"><ViewAsButton id={u.id} name={u.name} label="Log in as this user" /></span>}</div>
-          <form action={changeUser} className="mt-4 flex flex-wrap gap-2 text-sm">
+          <div className="mt-4"><UserActions planOnly user={{ id: u.id, name: u.name, email: u.email, paid_until: u.paid_until, plus_until: u.plus_until, full_until: u.full_until, paid: u.payments > 0, admin: u.role === "admin" }} /></div>
+          <form action={changeUser} className="mt-2 flex flex-wrap gap-2 text-sm">
             <input type="hidden" name="id" value={u.id} />
             <button name="change" value="month" className="btn-quiet">Add 30 days</button>
             <button name="change" value="year" className="btn-quiet">Add 365 days</button>

@@ -16,6 +16,15 @@ import { zoneOf } from "./Watchlist";
 // The member's start page: the market at a glance, the strongest stocks on each side, sectors, their watchlist,
 // and shortcuts into the journal, the kit and the guides. Everything here is real data from the scanner.
 
+// Put together by hand: browsers and the server do not all write "Friday, 1 January" the same way, and a
+// difference between them makes React throw error 418 and draw the page again.
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const today = () => {
+  const ist = new Date(Date.now() + 19800_000);
+  return `${DAYS[ist.getUTCDay()]}, ${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]}`;
+};
+
 const greeting = () => {
   const h = new Date(Date.now() + 19800_000).getUTCHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -32,13 +41,13 @@ export default function Home({ name, premium, guides }: { name: string; premium:
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     let loaded = false;
-    // Every 20 s while the market is open, at the next open once it is closed, and never while the tab is hidden:
+    // Every 30 s while the market is open, at the next open once it is closed, and never while the tab is hidden:
     // it catches up when the tab is shown again. The same as the scanner (Dashboard.tsx).
     const slow = setTimeout(() => !loaded && setWait("slow"), 6000);
     const poll = async () => {
       clearTimeout(timer);
       if (document.hidden) return;
-      let pause = 20_000;
+      let pause = 30_000;
       try {
         const res = await fetch("/api/scan");
         if (res.status === 401) return router.push("/login");
@@ -69,13 +78,13 @@ export default function Home({ name, premium, guides }: { name: string; premium:
 
   const stocks = scan?.rows.filter((r) => !r.index) ?? [];
   const top = (side: "bull" | "bear") => stocks.filter((r) => r.side === side).sort((a, b) => b.score - a.score).slice(0, 3);
-  const date = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
+  const date = today();
 
   return (
     <main className="pb-20 md:pb-0 md:pl-[64px]">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-page/50 px-5 py-2 min-h-12 backdrop-blur-xl pr-16 sm:pr-72 lg:pl-8">
-        <h1 className="text-2xl font-bold tracking-tight">{greeting()}, {name.split(" ")[0]}</h1>
-        <span className="text-sm text-muted">{date}</span>
+        <h1 suppressHydrationWarning className="text-2xl font-bold tracking-tight">{greeting()}, {name.split(" ")[0]}</h1>
+        <span suppressHydrationWarning className="text-sm text-muted">{date}</span>
         <span className="ml-auto flex items-center gap-3">
           <Feedback
             className="flex cursor-pointer items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 [&_svg]:size-4"

@@ -160,7 +160,7 @@ export async function onboardingDropoff() {
 }
 
 export type UserRow = {
-  id: number; name: string; email: string; role: string; blocked: number; paid_until: number; plus_until: number;
+  id: number; name: string; email: string; role: string; blocked: number; paid_until: number; plus_until: number; full_until: number;
   created_at: number; last_seen: number; onboarding: string | null; draft_step: number | null; paid_total: number; payments: number;
 };
 
@@ -177,7 +177,7 @@ export async function users(opts: { q?: string; activity?: string; plan?: string
       WHEN 'never' THEN u.paid_until = 0 AND u.plus_until = 0 ELSE TRUE END)`;
   const args = [opts.q ?? "", opts.activity ?? "all", opts.plan ?? "all"];
   const rows = await all<UserRow>(
-    `SELECT u.id, u.name, u.email, u.role, u.blocked, u.paid_until, u.plus_until, u.created_at, u.last_seen, u.onboarding,
+    `SELECT u.id, u.name, u.email, u.role, u.blocked, u.paid_until, u.plus_until, u.full_until, u.created_at, u.last_seen, u.onboarding,
        (SELECT (s.value::json->>'step')::int FROM user_store s WHERE s.user_id = u.id AND s.key = 'onboarding-draft') draft_step,
        (SELECT COALESCE(SUM(amount), 0)::int FROM payments p WHERE p.user_id = u.id AND p.status = 'approved' AND p.mode = 'live') paid_total,
        (SELECT COUNT(*)::int FROM payments p WHERE p.user_id = u.id AND p.status = 'approved' AND p.mode = 'live') payments
